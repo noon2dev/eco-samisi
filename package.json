@@ -1,7 +1,15 @@
 {
   "name": "eco-samisi",
   "private": true,
+  "type": "module",
   "scripts": {
-    "start": "npx --yes live-server --port=3000 --host=127.0.0.1 --no-browser"
+    "dev": "node --watch server.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "convex": "^1.41.1",
+    "cookie-session": "^2.1.1",
+    "dotenv": "^17.4.1",
+    "express": "^5.2.1"
   }
 }

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telegram Identification</title>
+  <style>
+    :root { --bg:#f5f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb; --accent:#229ed9; --danger:#b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
+    .card { width:min(100%,460px); background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+    .topbar { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; margin-bottom:8px; }
+    h1 { margin:0; font-size:1.5rem; }
+    .admin-link { color:var(--accent); text-decoration:none; font-size:.95rem; white-space:nowrap; }
+    p { margin:0 0 20px; color:var(--muted); line-height:1.5; }
+    #telegram-login { min-height:40px; margin-bottom:20px; }
+    #profile { display:none; border-top:1px solid var(--border); padding-top:20px; }
+    #profile.visible { display:block; }
+    .profile-header { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+    .avatar,.avatar-placeholder { width:56px; height:56px; border-radius:50%; flex-shrink:0; }
+    .avatar { object-fit:cover; background:#e5eef5; }
+    .avatar-placeholder { background:#e5eef5; color:var(--accent); display:grid; place-items:center; font-weight:700; }
+    .name { font-weight:600; font-size:1.05rem; }
+    .username { color:var(--muted); font-size:.95rem; }
+    dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:8px 16px; font-size:.95rem; }
+    dt { color:var(--muted); } dd { margin:0; word-break:break-word; }
+    .error { color:var(--danger); font-size:.95rem; margin-top:12px; }
+    .actions { margin-top:16px; display:flex; gap:8px; }
+    button { padding:10px 14px; border:1px solid var(--border); border-radius:8px; background:#fff; font:inherit; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="topbar">
+      <h1>Identify with Telegram</h1>
+      <a class="admin-link" href="/admin.html">Admin</a>
+    </div>
+    <p>Sign in with Telegram. Your identity is verified on the server and stored in the database.</p>
+    <div id="telegram-login"></div>
+    <div id="error" class="error" aria-live="polite"></div>
+
+    <section id="profile" aria-live="polite">
+      <div class="profile-header">
+        <div id="avatar-wrap"></div>
+        <div>
+          <div class="name" id="profile-name"></div>
+          <div class="username" id="profile-username"></div>
+        </div>
+      </div>
+      <dl>
+        <dt>Telegram ID</dt><dd id="profile-id"></dd>
+        <dt>First name</dt><dd id="profile-first"></dd>
+        <dt>Last name</dt><dd id="profile-last"></dd>
+        <dt>Auth date</dt><dd id="profile-auth-date"></dd>
+      </dl>
+      <div class="actions">
+        <button id="logout" type="button">Log out</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function setError(message) {
+      document.getElementById('error').textContent = message || '';
+    }
+
+    function renderProfile(user) {
+      const profile = document.getElementById('profile');
+      const avatarWrap = document.getElementById('avatar-wrap');
+      avatarWrap.innerHTML = '';
+      if (!user) {
+        profile.classList.remove('visible');
+        return;
+      }
+
+      if (user.photoUrl) {
+        const img = document.createElement('img');
+        img.className = 'avatar';
+        img.src = user.photoUrl;
+        img.alt = 'Telegram profile photo';
+        avatarWrap.appendChild(img);
+      } else {
+        const placeholder = document.createElement('div');
+        placeholder.className = 'avatar-placeholder';
+        const initial = (user.firstName || user.username || '?').trim().charAt(0).toUpperCase();
+        placeholder.textContent = initial;
+        avatarWrap.appendChild(placeholder);
+      }
+
+      const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ');
+      document.getElementById('profile-name').textContent = fullName || 'Unknown user';
+      document.getElementById('profile-username').textContent = user.username ? '@' + user.username : 'No username';
+      document.getElementById('profile-id').textContent = String(user.telegramId ?? '');
+      document.getElementById('profile-first').textContent = user.firstName || '—';
+      document.getElementById('profile-last').textContent = user.lastName || '—';
+      const authDate = user.authDate ? new Date(user.authDate * 1000) : null;
+      document.getElementById('profile-auth-date').textContent = authDate && !Number.isNaN(authDate.getTime())
+        ? authDate.toLocaleString()
+        : '—';
+      profile.classList.add('visible');
+    }
+
+    async function loadMe() {
+      const res = await fetch('/api/me');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load session');
+      renderProfile(data.user);
+    }
+
+    async function onTelegramAuth(user) {
+      setError('');
+      try {
+        const res = await fetch('/api/auth/telegram', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(user),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Login failed');
+        renderProfile(data.user);
+      } catch (error) {
+        setError(error.message || 'Login failed');
+      }
+    }
+    window.onTelegramAuth = onTelegramAuth;
+
+    async function init() {
+      try {
+        const configRes = await fetch('/api/config');
+        const config = await configRes.json();
+        const container = document.getElementById('telegram-login');
+        container.innerHTML = '';
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://telegram.org/js/telegram-widget.js?22';
+        script.setAttribute('data-telegram-login', config.botUsername || 'Econometrics_SamISI_bot');
+        script.setAttribute('data-size', 'large');
+        script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+        script.setAttribute('data-request-access', 'write');
+        container.appendChild(script);
+        await loadMe();
+      } catch (error) {
+        setError(error.message || 'Failed to initialize');
+      }
+    }
+
+    document.getElementById('logout').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      renderProfile(null);
+    });
+
+    init();
+  </script>
+</body>
+</html>
