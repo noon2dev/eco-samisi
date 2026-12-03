@@ -21,6 +21,7 @@ export default defineSchema({
     title: v.string(),
     description: v.optional(v.string()),
     teacherTelegramId: v.string(),
+    roomId: v.optional(v.string()),
     questions: v.array(
       v.object({
         text: v.string(),
@@ -30,7 +31,7 @@ export default defineSchema({
     ),
     createdAt: v.number(),
     updatedAt: v.number(),
-  }).index("by_teacherTelegramId", ["teacherTelegramId"]),
+  }).index("by_teacherTelegramId", ["teacherTelegramId"]).index("by_roomId", ["roomId"]),
   settings: defineTable({
     key: v.string(),
     value: v.string(),

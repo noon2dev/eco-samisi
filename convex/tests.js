@@ -7,6 +7,25 @@ const questionValidator = v.object({
   correctIndex: v.number(),
 });
 
+function makeRoomId() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+async function generateUniqueRoomId(ctx) {
+  for (let i = 0; i < 20; i++) {
+    const roomId = makeRoomId();
+    const existing = await ctx.db
+      .query("tests")
+      .withIndex("by_roomId", (q) => q.eq("roomId", roomId))
+      .unique();
+    if (!existing) return roomId;
+  }
+  throw new Error("Failed to generate room ID");
+}
+
 function normalizeQuestions(questions) {
   if (!Array.isArray(questions) || questions.length === 0) {
     throw new Error("At least one question is required");
@@ -56,10 +75,12 @@ export const create = mutation({
     if (!title) throw new Error("Title is required");
     const questions = normalizeQuestions(args.questions);
     const now = Date.now();
+    const roomId = await generateUniqueRoomId(ctx);
     const id = await ctx.db.insert("tests", {
       title,
       description: String(args.description || "").trim(),
       teacherTelegramId: String(args.teacherTelegramId),
+      roomId,
       questions,
       createdAt: now,
       updatedAt: now,
@@ -105,5 +126,15 @@ export const get = query({
   args: { id: v.id("tests") },
   handler: async (ctx, args) => {
     return await ctx.db.get(args.id);
+  },
+});
+
+export const getByRoomId = query({
+  args: { roomId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("tests")
+      .withIndex("by_roomId", (q) => q.eq("roomId", args.roomId))
+      .unique();
   },
 });

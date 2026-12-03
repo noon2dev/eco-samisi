@@ -151,12 +151,14 @@
         item.className = 'test-item';
         const title = document.createElement('h3'); title.textContent = test.title || 'Untitled';
         const meta = document.createElement('div'); meta.className = 'test-meta';
-        meta.textContent = `${(test.questions||[]).length} question(s) · Updated ${new Date(test.updatedAt||test.createdAt).toLocaleString()}`;
+        const roomLabel = test.roomId ? ` · Room ID: ${test.roomId}` : '';
+        meta.textContent = `${(test.questions||[]).length} question(s)${roomLabel} · Updated ${new Date(test.updatedAt||test.createdAt).toLocaleString()}`;
         const desc = document.createElement('p'); desc.className = 'muted'; desc.style.marginBottom = '12px'; desc.textContent = test.description || 'No description.';
         const row = document.createElement('div'); row.className = 'row';
         const copy = document.createElement('button'); copy.type='button'; copy.className='small-btn'; copy.textContent='Copy link';
         copy.addEventListener('click', async () => {
-          const link = `${location.origin}/test.html?id=${encodeURIComponent(test._id)}`;
+          const code = test.roomId || test._id;
+          const link = `${location.origin}/test.html?room=${encodeURIComponent(code)}`;
           try { await navigator.clipboard.writeText(link); copy.textContent = 'Copied!'; setTimeout(()=>copy.textContent='Copy link', 1500); }
           catch { prompt('Copy this link:', link); }
         });

@@ -67,7 +67,8 @@
     <div id="actions" class="hidden"><button type="button" id="submit-btn">Submit answers</button></div>
   </div>
   <script>
-    const id = new URLSearchParams(location.search).get('id');
+    const params = new URLSearchParams(location.search);
+    const id = params.get('room') || params.get('id');
     let test = null;
     function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
     async function startCamera() {

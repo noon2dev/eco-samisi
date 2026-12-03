@@ -494,10 +494,22 @@ app.delete("/api/teacher/tests/:id", requireTeacher, async (req, res) => {
   }
 });
 
+async function findTestByIdOrRoom(idOrRoom) {
+  const value = String(idOrRoom || "").trim();
+  if (!value) return null;
+  const byRoom = await convex.query(api.tests.getByRoomId, { roomId: value.toUpperCase() });
+  if (byRoom) return byRoom;
+  try {
+    return await convex.query(api.tests.get, { id: value });
+  } catch {
+    return null;
+  }
+}
+
 app.get("/api/tests/:id", async (req, res) => {
   if (!requireConvex(res)) return;
   try {
-    const test = await convex.query(api.tests.get, { id: req.params.id });
+    const test = await findTestByIdOrRoom(req.params.id);
     if (!test) {
       res.status(404).json({ error: "Test not found" });
       return;
@@ -505,6 +517,7 @@ app.get("/api/tests/:id", async (req, res) => {
     res.json({
       test: {
         _id: test._id,
+        roomId: test.roomId || "",
         title: test.title,
         description: test.description || "",
         questions: (test.questions || []).map((q, i) => ({
@@ -522,7 +535,7 @@ app.get("/api/tests/:id", async (req, res) => {
 app.post("/api/tests/:id/submit", async (req, res) => {
   if (!requireConvex(res)) return;
   try {
-    const test = await convex.query(api.tests.get, { id: req.params.id });
+    const test = await findTestByIdOrRoom(req.params.id);
     if (!test) {
       res.status(404).json({ error: "Test not found" });
       return;
