@@ -14,6 +14,23 @@ export default defineSchema({
   admins: defineTable({
     telegramId: v.string(),
   }).index("by_telegramId", ["telegramId"]),
+  teachers: defineTable({
+    telegramId: v.string(),
+  }).index("by_telegramId", ["telegramId"]),
+  tests: defineTable({
+    title: v.string(),
+    description: v.optional(v.string()),
+    teacherTelegramId: v.string(),
+    questions: v.array(
+      v.object({
+        text: v.string(),
+        options: v.array(v.string()),
+        correctIndex: v.number(),
+      }),
+    ),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_teacherTelegramId", ["teacherTelegramId"]),
   settings: defineTable({
     key: v.string(),
     value: v.string(),

@@ -194,8 +194,11 @@ async function getCurrentUser(req) {
   if (!telegramId || !convex) return null;
   const user = await convex.query(api.users.getByTelegramId, { telegramId });
   if (!user) return null;
-  const admin = await convex.query(api.admins.isAdmin, { telegramId });
-  return { ...user, isAdmin: !!admin };
+  const [admin, teacher] = await Promise.all([
+    convex.query(api.admins.isAdmin, { telegramId }),
+    convex.query(api.teachers.isTeacher, { telegramId }),
+  ]);
+  return { ...user, isAdmin: !!admin, isTeacher: !!teacher };
 }
 
 function requireAdmin(req, res, next) {
@@ -207,6 +210,25 @@ function requireAdmin(req, res, next) {
       }
       if (!user.isAdmin) {
         res.status(403).json({ error: "Admin access required" });
+        return;
+      }
+      req.currentUser = user;
+      next();
+    })
+    .catch((error) => {
+      res.status(500).json({ error: error instanceof Error ? error.message : "Server error" });
+    });
+}
+
+function requireTeacher(req, res, next) {
+  getCurrentUser(req)
+    .then((user) => {
+      if (!user) {
+        res.status(401).json({ error: "Not authenticated" });
+        return;
+      }
+      if (!user.isTeacher && !user.isAdmin) {
+        res.status(403).json({ error: "Teacher access required" });
         return;
       }
       req.currentUser = user;
@@ -279,13 +301,19 @@ app.post("/api/logout", (req, res) => {
 
 app.get("/api/admin/users", requireAdmin, async (_req, res) => {
   try {
-    const [users, admins] = await Promise.all([
+    const [users, admins, teachers] = await Promise.all([
       convex.query(api.users.list, {}),
       convex.query(api.admins.list, {}),
+      convex.query(api.teachers.list, {}),
     ]);
     const adminSet = new Set(admins.map((id) => String(id)));
+    const teacherSet = new Set(teachers.map((id) => String(id)));
     res.json({
-      users: users.map((user) => ({ ...user, isAdmin: adminSet.has(String(user.telegramId)) })),
+      users: users.map((user) => ({
+        ...user,
+        isAdmin: adminSet.has(String(user.telegramId)),
+        isTeacher: teacherSet.has(String(user.telegramId)),
+      })),
     });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Failed to load users" });
@@ -357,6 +385,112 @@ app.post("/api/admin/settings/bot-token", requireAdmin, async (req, res) => {
     res.json({ ok: true, botTokenConfigured: true, botTokenSource: process.env.BOT_TOKEN ? "env" : "database" });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Failed to save BOT_TOKEN" });
+  }
+});
+
+app.get("/api/admin/teachers", requireAdmin, async (_req, res) => {
+  try {
+    const teachers = await convex.query(api.teachers.list, {});
+    res.json({ teachers });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Failed to load teachers" });
+  }
+});
+
+app.post("/api/admin/teachers", requireAdmin, async (req, res) => {
+  try {
+    const telegramId = normalizeTelegramId(req.body?.telegramId);
+    if (!telegramId) {
+      res.status(400).json({ error: "A numeric Telegram ID is required" });
+      return;
+    }
+    await convex.mutation(api.teachers.add, { telegramId });
+    const teachers = await convex.query(api.teachers.list, {});
+    res.json({ teachers });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Failed to add teacher" });
+  }
+});
+
+app.delete("/api/admin/teachers/:telegramId", requireAdmin, async (req, res) => {
+  try {
+    const telegramId = normalizeTelegramId(req.params.telegramId);
+    if (!telegramId) {
+      res.status(400).json({ error: "Invalid Telegram ID" });
+      return;
+    }
+    await convex.mutation(api.teachers.remove, { telegramId });
+    const teachers = await convex.query(api.teachers.list, {});
+    res.json({ teachers });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Failed to remove teacher" });
+  }
+});
+
+app.get("/api/teacher/tests", requireTeacher, async (req, res) => {
+  try {
+    const isAdmin = !!req.currentUser?.isAdmin;
+    const tests = isAdmin
+      ? await convex.query(api.tests.listAll, {})
+      : await convex.query(api.tests.listByTeacher, { teacherTelegramId: String(req.currentUser.telegramId) });
+    res.json({ tests });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Failed to load tests" });
+  }
+});
+
+app.post("/api/teacher/tests", requireTeacher, async (req, res) => {
+  try {
+    const test = await convex.mutation(api.tests.create, {
+      teacherTelegramId: String(req.currentUser.telegramId),
+      title: String(req.body?.title || ""),
+      description: String(req.body?.description || ""),
+      questions: Array.isArray(req.body?.questions) ? req.body.questions : [],
+    });
+    res.json({ test });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Failed to create test" });
+  }
+});
+
+app.put("/api/teacher/tests/:id", requireTeacher, async (req, res) => {
+  try {
+    const existing = await convex.query(api.tests.get, { id: req.params.id });
+    if (!existing) {
+      res.status(404).json({ error: "Test not found" });
+      return;
+    }
+    if (!req.currentUser.isAdmin && String(existing.teacherTelegramId) !== String(req.currentUser.telegramId)) {
+      res.status(403).json({ error: "Not your test" });
+      return;
+    }
+    const test = await convex.mutation(api.tests.update, {
+      id: req.params.id,
+      title: String(req.body?.title || ""),
+      description: String(req.body?.description || ""),
+      questions: Array.isArray(req.body?.questions) ? req.body.questions : [],
+    });
+    res.json({ test });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Failed to update test" });
+  }
+});
+
+app.delete("/api/teacher/tests/:id", requireTeacher, async (req, res) => {
+  try {
+    const existing = await convex.query(api.tests.get, { id: req.params.id });
+    if (!existing) {
+      res.status(404).json({ error: "Test not found" });
+      return;
+    }
+    if (!req.currentUser.isAdmin && String(existing.teacherTelegramId) !== String(req.currentUser.telegramId)) {
+      res.status(403).json({ error: "Not your test" });
+      return;
+    }
+    await convex.mutation(api.tests.remove, { id: req.params.id });
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Failed to delete test" });
   }
 });
 

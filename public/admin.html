@@ -126,6 +126,7 @@
             </div>
             <a class="menu-item" id="menu-profile" href="/#identify" role="menuitem">Profile</a>
             <a class="menu-item hidden" id="menu-admin" href="/admin.html" role="menuitem">Admin panel</a>
+            <a class="menu-item hidden" id="menu-teacher" href="/teacher.html" role="menuitem">Teacher panel</a>
             <button class="menu-item danger" id="menu-logout" type="button" role="menuitem">Log out</button>
           </div>
         </div>
@@ -162,6 +163,18 @@
           <button class="primary" id="add-admin-id" type="button">Add admin</button>
         </div>
         <div id="admin-id-error" class="error" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h2>Teachers</h2>
+        <p>Users with these Telegram IDs can create and manage tests.</p>
+        <div id="teacher-ids"></div>
+        <div class="row" style="margin-top:16px;">
+          <label for="new-teacher-id" class="muted">Add Telegram ID</label>
+          <input id="new-teacher-id" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 123456789">
+          <button class="primary" id="add-teacher-id" type="button">Add teacher</button>
+        </div>
+        <div id="teacher-id-error" class="error" aria-live="polite"></div>
       </div>
 
       <div class="card">
@@ -204,6 +217,7 @@
         closeAccountMenu();
         btn.innerHTML = '<span>?</span>';
         adminLink.classList.add('hidden');
+        document.getElementById('menu-teacher').classList.add('hidden');
         return;
       }
       const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || 'User';
@@ -222,11 +236,13 @@
       document.getElementById('menu-name').textContent = fullName;
       document.getElementById('menu-username').textContent = user.username ? '@' + user.username : 'ID ' + user.telegramId;
       adminLink.classList.toggle('hidden', !user.isAdmin);
+      document.getElementById('menu-teacher').classList.toggle('hidden', !user.isTeacher);
       menu.classList.add('visible');
     }
 
     function setError(msg) { document.getElementById('admin-id-error').textContent = msg || ''; }
     function setBotTokenError(msg) { document.getElementById('bot-token-error').textContent = msg || ''; }
+    function setTeacherError(msg) { document.getElementById('teacher-id-error').textContent = msg || ''; }
     function formatDate(value) {
       if (!value) return '—';
       const date = new Date(value);
@@ -271,6 +287,34 @@
       });
     }
 
+    function renderTeacherIds(teachers) {
+      const wrap = document.getElementById('teacher-ids');
+      wrap.innerHTML = '';
+      teachers.forEach((id) => {
+        const item = document.createElement('div');
+        item.className = 'admin-id';
+        const label = document.createElement('span');
+        label.textContent = id;
+        item.appendChild(label);
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'danger';
+        remove.textContent = 'Remove';
+        remove.addEventListener('click', async () => {
+          try {
+            setTeacherError('');
+            await api('/api/admin/teachers/' + encodeURIComponent(id), { method: 'DELETE' });
+            await loadAdminData();
+          } catch (error) {
+            setTeacherError(error.message);
+          }
+        });
+        item.appendChild(remove);
+        wrap.appendChild(item);
+      });
+    }
+
     function renderUsers(users) {
       const tbody = document.getElementById('users-body');
       const noUsers = document.getElementById('no-users');
@@ -291,13 +335,19 @@
         seenTd.textContent = formatDate(user.lastSeen);
         tr.appendChild(seenTd);
         const roleTd = document.createElement('td');
-        if (user.isAdmin) {
-          const pill = document.createElement('span');
-          pill.className = 'pill';
-          pill.textContent = 'Admin';
-          roleTd.appendChild(pill);
-        } else {
+        const roles = [];
+        if (user.isAdmin) roles.push('Admin');
+        if (user.isTeacher) roles.push('Teacher');
+        if (roles.length === 0) {
           roleTd.textContent = 'User';
+        } else {
+          roles.forEach((role, idx) => {
+            const pill = document.createElement('span');
+            pill.className = 'pill';
+            pill.textContent = role;
+            if (idx > 0) pill.style.marginLeft = '6px';
+            roleTd.appendChild(pill);
+          });
         }
         tr.appendChild(roleTd);
         tbody.appendChild(tr);
@@ -316,13 +366,15 @@
     }
 
     async function loadAdminData() {
-      const [usersData, adminsData, settingsData] = await Promise.all([
+      const [usersData, adminsData, teachersData, settingsData] = await Promise.all([
         api('/api/admin/users'),
         api('/api/admin/admins'),
+        api('/api/admin/teachers'),
         api('/api/admin/settings'),
       ]);
       renderUsers(usersData.users || []);
       renderAdminIds(adminsData.admins || []);
+      renderTeacherIds(teachersData.teachers || []);
       renderSettings(settingsData || {});
     }
 
@@ -372,6 +424,23 @@
         await loadAdminData();
       } catch (error) {
         setError(error.message);
+      }
+    });
+
+    document.getElementById('add-teacher-id').addEventListener('click', async () => {
+      const input = document.getElementById('new-teacher-id');
+      const telegramId = input.value.trim();
+      if (!/^\d+$/.test(telegramId)) {
+        setTeacherError('Enter a numeric Telegram ID.');
+        return;
+      }
+      try {
+        setTeacherError('');
+        await api('/api/admin/teachers', { method: 'POST', body: JSON.stringify({ telegramId }) });
+        input.value = '';
+        await loadAdminData();
+      } catch (error) {
+        setTeacherError(error.message);
       }
     });
 

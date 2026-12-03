@@ -117,6 +117,10 @@
       align-items: center;
       padding: 24px 0 96px;
     }
+    .hero-single {
+      padding: 24px 0 48px;
+      max-width: 720px;
+    }
     .eyebrow {
       font-size: 12px;
       font-weight: 500;
@@ -262,27 +266,18 @@
             </div>
             <a class="menu-item" id="menu-profile" href="#identify" role="menuitem">Profile</a>
             <a class="menu-item hidden" id="menu-admin" href="/admin.html" role="menuitem">Admin panel</a>
+            <a class="menu-item hidden" id="menu-teacher" href="/teacher.html" role="menuitem">Teacher panel</a>
             <button class="menu-item danger" id="menu-logout" type="button" role="menuitem">Log out</button>
           </div>
         </div>
       </div>
     </nav>
 
-    <section class="hero">
-      <div>
-        <p class="eyebrow">Telegram identity</p>
-        <h1>Know who is who, with clarity.</h1>
-        <p class="lead">Sign in through Telegram to verify your identity. Opened as a Mini App, the account is recognized automatically; in a browser, the Telegram login widget is available as a fallback.</p>
-        <div class="actions">
-          <a class="button button-primary" href="#identify">Identify</a>
-          <a class="button button-secondary" href="/admin.html">Open admin</a>
-        </div>
-      </div>
-
+    <section class="hero-single">
       <div class="panel" id="identify">
         <p class="panel-label">Identification</p>
         <h2>Your Telegram profile</h2>
-        <p>Authenticate with Telegram. The server verifies the login and stores the user in Convex.</p>
+        <p>Authenticate with Telegram to verify your identity.</p>
         <div id="telegram-login"></div>
         <div id="error" class="error" aria-live="polite"></div>
 
@@ -303,21 +298,6 @@
           <button id="logout" type="button" class="button logout">Log out</button>
         </section>
       </div>
-    </section>
-
-    <section class="info-grid">
-      <article class="info-card">
-        <h3>Verified</h3>
-        <p>Telegram login data is checked on the server before a session is created.</p>
-      </article>
-      <article class="info-card">
-        <h3>Stored</h3>
-        <p>Identified users are saved in Convex so admins can review who signed in.</p>
-      </article>
-      <article class="info-card">
-        <h3>Managed</h3>
-        <p>Admins can review users and manage admin Telegram IDs from the admin panel.</p>
-      </article>
     </section>
   </div>
 
@@ -352,6 +332,7 @@
         closeAccountMenu();
         btn.innerHTML = '<span>?</span>';
         adminLink.classList.add('hidden');
+        document.getElementById('menu-teacher').classList.add('hidden');
         return;
       }
 
@@ -372,6 +353,7 @@
       document.getElementById('menu-name').textContent = fullName;
       document.getElementById('menu-username').textContent = user.username ? '@' + user.username : 'ID ' + user.telegramId;
       adminLink.classList.toggle('hidden', !user.isAdmin);
+      document.getElementById('menu-teacher').classList.toggle('hidden', !user.isTeacher);
       menu.classList.add('visible');
     }
 

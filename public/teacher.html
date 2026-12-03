@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Teacher - Eco SamISI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --canvas:#faf9f5; --surface-soft:#f5f0e8; --surface-card:#efe9de; --surface-dark:#181715; --surface-dark-elevated:#252320; --ink:#141413; --body:#3d3d3a; --muted:#6c6a64; --hairline:#e6dfd8; --primary:#cc785c; --primary-active:#a9583e; --on-primary:#fff; --on-dark:#faf9f5; --on-dark-soft:#a09d96; --error:#c64545; --radius-md:8px; --radius-lg:12px; --radius-pill:9999px; }
+    * { box-sizing: border-box; }
+    .hidden { display: none !important; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; line-height:1.55; }
+    .page { width:min(100%,1200px); margin:0 auto; padding:32px 24px 96px; }
+    .nav { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:8px 0 48px; }
+    .brand { display:inline-flex; align-items:center; gap:10px; color:var(--ink); text-decoration:none; font-size:14px; font-weight:500; }
+    .mark { width:14px; height:14px; position:relative; flex-shrink:0; }
+    .mark::before,.mark::after { content:""; position:absolute; background:var(--ink); left:50%; top:50%; transform:translate(-50%,-50%); }
+    .mark::before { width:2px; height:14px; } .mark::after { width:14px; height:2px; }
+    .nav-right { display:flex; align-items:center; gap:12px; position:relative; }
+    .account-menu { position:relative; display:none; } .account-menu.visible { display:block; }
+    .avatar-btn { width:40px; height:40px; border-radius:50%; border:1px solid var(--hairline); background:var(--surface-card); color:var(--ink); padding:0; cursor:pointer; display:grid; place-items:center; overflow:hidden; font:inherit; font-size:14px; font-weight:600; }
+    .avatar-btn img { width:100%; height:100%; object-fit:cover; display:block; }
+    .menu-dropdown { position:absolute; top:calc(100% + 10px); right:0; width:min(220px,calc(100vw - 32px)); background:var(--canvas); border:1px solid var(--hairline); border-radius:var(--radius-lg); box-shadow:0 8px 24px rgba(20,20,19,.08); padding:8px; display:none; z-index:20; }
+    .menu-dropdown.open { display:block; }
+    .menu-header { padding:12px 12px 10px; border-bottom:1px solid var(--hairline); margin-bottom:6px; }
+    .menu-name { font-size:14px; font-weight:500; color:var(--ink); } .menu-username { font-size:13px; color:var(--muted); margin-top:2px; word-break:break-word; }
+    .menu-item { width:100%; display:flex; align-items:center; gap:8px; padding:10px 12px; border:0; background:transparent; color:#252523; font:inherit; font-size:14px; text-decoration:none; border-radius:6px; cursor:pointer; text-align:left; }
+    .menu-item:hover { background:var(--surface-soft); color:var(--ink); } .menu-item.danger { color:var(--error); }
+    .eyebrow { font-size:12px; font-weight:500; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin:0 0 16px; }
+    h1 { margin:0 0 16px; font-family:"Cormorant Garamond",Garamond,"Times New Roman",serif; font-size:clamp(40px,5vw,56px); font-weight:500; line-height:1.1; letter-spacing:-1px; }
+    h2 { margin:0 0 12px; font-family:"Cormorant Garamond",Garamond,"Times New Roman",serif; font-size:32px; font-weight:500; line-height:1.15; letter-spacing:-.5px; }
+    h3 { margin:0 0 8px; font-size:16px; font-weight:500; }
+    .lead { margin:0; color:var(--body); font-size:18px; max-width:720px; }
+    .hero { padding:24px 0 48px; }
+    .grid { display:grid; gap:24px; }
+    .card { background:var(--surface-card); border-radius:var(--radius-lg); padding:32px; }
+    .card-dark { background:var(--surface-dark); color:var(--on-dark); }
+    .card-dark p,.card-dark .muted,.card-dark label { color:var(--on-dark-soft); }
+    p { margin:0 0 16px; color:var(--body); } .muted { color:var(--muted); font-size:14px; }
+    .error { color:var(--error); font-size:14px; margin-top:12px; min-height:21px; } .card-dark .error { color:#ffb4a8; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    input[type="text"], textarea { width:100%; padding:10px 14px; border-radius:var(--radius-md); border:1px solid var(--hairline); background:var(--canvas); color:var(--ink); font:inherit; font-size:14px; }
+    .card-dark input[type="text"], .card-dark textarea { background:var(--surface-dark-elevated); border-color:rgba(250,249,245,.12); color:var(--on-dark); }
+    textarea { min-height:72px; resize:vertical; }
+    input:focus, textarea:focus { outline:none; border-color:var(--primary); }
+    button, .btn { height:40px; padding:0 20px; border-radius:var(--radius-md); border:1px solid var(--hairline); background:var(--canvas); color:var(--ink); font:inherit; font-size:14px; font-weight:500; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+    button.primary { background:var(--primary); border-color:var(--primary); color:var(--on-primary); } button.primary:active { background:var(--primary-active); }
+    button.danger { color:var(--error); border-color:rgba(198,69,69,.25); background:transparent; }
+    .small-btn { height:32px; padding:0 12px; font-size:13px; }
+    .test-list { display:grid; gap:16px; }
+    .test-item { background:var(--canvas); border:1px solid var(--hairline); border-radius:var(--radius-lg); padding:20px; }
+    .test-item h3 { font-family:"Cormorant Garamond",Garamond,serif; font-size:24px; font-weight:500; margin:0 0 4px; }
+    .test-meta { font-size:13px; color:var(--muted); margin-bottom:12px; }
+    .q-block { background:var(--surface-dark-elevated); border-radius:var(--radius-lg); padding:20px; margin-bottom:16px; }
+    .q-head { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-bottom:12px; }
+    .opt-row { display:grid; grid-template-columns:24px 1fr auto; gap:10px; align-items:center; margin-bottom:8px; }
+    .opt-row input[type="radio"] { width:16px; height:16px; accent-color:var(--primary); }
+    .opt-row input[type="text"] { margin:0; }
+    .field { margin-bottom:16px; } .field label { display:block; font-size:14px; margin-bottom:6px; }
+    .divider { height:1px; background:rgba(250,249,245,.12); margin:20px 0; }
+    @media (max-width:720px) { .opt-row { grid-template-columns:24px 1fr; } .opt-row button { grid-column:2; justify-self:start; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav class="nav">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Eco SamISI</a>
+      <div class="nav-right">
+        <div class="account-menu" id="account-menu">
+          <button class="avatar-btn" id="avatar-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu"><span>?</span></button>
+          <div class="menu-dropdown" id="account-dropdown" role="menu">
+            <div class="menu-header"><div class="menu-name" id="menu-name"></div><div class="menu-username" id="menu-username"></div></div>
+            <a class="menu-item" href="/#identify" role="menuitem">Profile</a>
+            <a class="menu-item hidden" id="menu-admin" href="/admin.html" role="menuitem">Admin panel</a>
+            <a class="menu-item hidden" id="menu-teacher" href="/teacher.html" role="menuitem">Teacher panel</a>
+            <button class="menu-item danger" id="menu-logout" type="button" role="menuitem">Log out</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <p class="eyebrow">Teacher</p>
+      <h1>Create and manage tests</h1>
+      <p class="lead" id="status">Checking access...</p>
+      <p id="access-message" class="error hidden"></p>
+    </section>
+
+    <section id="teacher-content" class="hidden grid">
+      <div class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:16px;">
+          <div><h2 style="margin-bottom:4px;">Your tests</h2><p class="muted" style="margin:0;">Create tests with questions and answer options.</p></div>
+          <button class="primary" id="new-test-btn" type="button">New test</button>
+        </div>
+        <div id="tests-list" class="test-list"></div>
+        <p id="no-tests" class="muted hidden">No tests yet.</p>
+      </div>
+
+      <div class="card card-dark hidden" id="editor-card">
+        <h2 id="editor-title">New test</h2>
+        <div class="field"><label for="test-title">Title</label><input id="test-title" type="text" placeholder="Test title"></div>
+        <div class="field"><label for="test-desc">Description (optional)</label><textarea id="test-desc" placeholder="Short description"></textarea></div>
+        <div class="divider"></div>
+        <div class="row" style="justify-content:space-between; margin-bottom:16px;"><h3 style="margin:0; font-size:18px; color:var(--on-dark);">Questions</h3><button type="button" id="add-question-btn" class="small-btn">Add question</button></div>
+        <div id="questions-editor"></div>
+        <div id="editor-error" class="error" aria-live="polite"></div>
+        <div class="row" style="margin-top:16px;">
+          <button class="primary" id="save-test-btn" type="button">Save test</button>
+          <button type="button" id="cancel-edit-btn">Cancel</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let tests = [];
+    let editingId = null;
+
+    function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function closeAccountMenu(){ document.getElementById('account-dropdown').classList.remove('open'); document.getElementById('avatar-btn').setAttribute('aria-expanded','false'); }
+    function toggleAccountMenu(){ const d=document.getElementById('account-dropdown'); const open=d.classList.toggle('open'); document.getElementById('avatar-btn').setAttribute('aria-expanded', open?'true':'false'); }
+    function renderAccountMenu(user){
+      const menu=document.getElementById('account-menu'); const btn=document.getElementById('avatar-btn');
+      if(!user){ menu.classList.remove('visible'); return; }
+      const full=[user.firstName,user.lastName].filter(Boolean).join(' ')||user.username||'User';
+      const initial=(user.firstName||user.username||'?').trim().charAt(0).toUpperCase();
+      btn.innerHTML = user.photoUrl ? `<img src="${escapeHtml(user.photoUrl)}" alt="${escapeHtml(full)}">` : `<span>${escapeHtml(initial)}</span>`;
+      document.getElementById('menu-name').textContent=full;
+      document.getElementById('menu-username').textContent=user.username ? '@'+user.username : 'ID '+user.telegramId;
+      document.getElementById('menu-admin').classList.toggle('hidden', !user.isAdmin);
+      document.getElementById('menu-teacher').classList.toggle('hidden', !user.isTeacher);
+      menu.classList.add('visible');
+    }
+    async function api(path, options={}) {
+      const res = await fetch(path, { headers:{'Content-Type':'application/json'}, ...options });
+      const data = await res.json().catch(()=>({}));
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    function renderTests() {
+      const list = document.getElementById('tests-list');
+      const noTests = document.getElementById('no-tests');
+      list.innerHTML = '';
+      noTests.classList.toggle('hidden', tests.length > 0);
+      tests.forEach((test) => {
+        const item = document.createElement('div');
+        item.className = 'test-item';
+        const title = document.createElement('h3'); title.textContent = test.title || 'Untitled';
+        const meta = document.createElement('div'); meta.className = 'test-meta';
+        meta.textContent = `${(test.questions||[]).length} question(s) · Updated ${new Date(test.updatedAt||test.createdAt).toLocaleString()}`;
+        const desc = document.createElement('p'); desc.className = 'muted'; desc.style.marginBottom = '12px'; desc.textContent = test.description || 'No description.';
+        const row = document.createElement('div'); row.className = 'row';
+        const edit = document.createElement('button'); edit.type='button'; edit.className='small-btn'; edit.textContent='Edit';
+        edit.addEventListener('click', () => openEditor(test));
+        const del = document.createElement('button'); del.type='button'; del.className='small-btn danger'; del.textContent='Delete';
+        del.addEventListener('click', async () => {
+          if (!confirm('Delete this test?')) return;
+          try { await api('/api/teacher/tests/' + encodeURIComponent(test._id), { method:'DELETE' }); await loadTests(); if (editingId===test._id) closeEditor(); }
+          catch(e){ alert(e.message); }
+        });
+        row.append(edit, del);
+        item.append(title, meta, desc, row);
+        list.appendChild(item);
+      });
+    }
+
+    function questionBlock(q={}, idx=0) {
+      const wrap = document.createElement('div');
+      wrap.className = 'q-block';
+      wrap.dataset.index = idx;
+      const head = document.createElement('div'); head.className='q-head';
+      head.innerHTML = `<strong style="color:var(--on-dark);">Question ${idx+1}</strong>`;
+      const removeQ = document.createElement('button'); removeQ.type='button'; removeQ.className='small-btn danger'; removeQ.textContent='Remove question';
+      removeQ.addEventListener('click', () => { wrap.remove(); renumberQuestions(); });
+      head.appendChild(removeQ);
+      const textField = document.createElement('div'); textField.className='field';
+      textField.innerHTML = `<label>Question text</label><input type="text" class="q-text" placeholder="Enter question" value="${escapeHtml(q.text||'')}">`;
+      const optsWrap = document.createElement('div'); optsWrap.className='opts-wrap';
+      const opts = Array.isArray(q.options) && q.options.length ? q.options : ['',''];
+      const correct = Number.isInteger(q.correctIndex) ? q.correctIndex : 0;
+      opts.forEach((opt, oi) => optsWrap.appendChild(optionRow(opt, oi, correct===oi, idx)));
+      const addOpt = document.createElement('button'); addOpt.type='button'; addOpt.className='small-btn'; addOpt.style.marginTop='8px'; addOpt.textContent='Add option';
+      addOpt.addEventListener('click', () => {
+        const count = optsWrap.querySelectorAll('.opt-row').length;
+        optsWrap.appendChild(optionRow('', count, false, idx));
+        renumberQuestions();
+      });
+      wrap.append(head, textField, optsWrap, addOpt);
+      return wrap;
+    }
+
+    function optionRow(value, oi, checked, qi) {
+      const row = document.createElement('div'); row.className='opt-row';
+      const radio = document.createElement('input'); radio.type='radio'; radio.name='correct-'+qi+'-'+Math.random().toString(36).slice(2); radio.checked=!!checked; radio.title='Correct answer';
+      // normalize names later
+      radio.className = 'opt-correct';
+      const input = document.createElement('input'); input.type='text'; input.className='opt-text'; input.placeholder='Option'; input.value=value||'';
+      const rem = document.createElement('button'); rem.type='button'; rem.className='small-btn danger'; rem.textContent='Remove';
+      rem.addEventListener('click', () => {
+        const wrap = row.closest('.opts-wrap');
+        if (wrap.querySelectorAll('.opt-row').length <= 2) return alert('At least 2 options required.');
+        const wasChecked = radio.checked;
+        row.remove();
+        if (wasChecked) { const first = wrap.querySelector('.opt-correct'); if (first) first.checked = true; }
+      });
+      row.append(radio, input, rem);
+      return row;
+    }
+
+    function renumberQuestions() {
+      document.querySelectorAll('#questions-editor .q-block').forEach((block, i) => {
+        block.dataset.index = i;
+        block.querySelector('.q-head strong').textContent = `Question ${i+1}`;
+        block.querySelectorAll('.opt-correct').forEach(r => r.name = 'correct-'+i);
+      });
+    }
+
+    function openEditor(test=null) {
+      editingId = test?._id || null;
+      document.getElementById('editor-title').textContent = test ? 'Edit test' : 'New test';
+      document.getElementById('test-title').value = test?.title || '';
+      document.getElementById('test-desc').value = test?.description || '';
+      const qe = document.getElementById('questions-editor'); qe.innerHTML = '';
+      const qs = test?.questions?.length ? test.questions : [{text:'',options:['',''],correctIndex:0}];
+      qs.forEach((q,i) => qe.appendChild(questionBlock(q,i)));
+      renumberQuestions();
+      document.getElementById('editor-error').textContent = '';
+      document.getElementById('editor-card').classList.remove('hidden');
+      document.getElementById('editor-card').scrollIntoView({behavior:'smooth', block:'start'});
+    }
+
+    function closeEditor() {
+      editingId = null;
+      document.getElementById('editor-card').classList.add('hidden');
+      document.getElementById('editor-error').textContent = '';
+    }
+
+    function collectEditorData() {
+      const title = document.getElementById('test-title').value.trim();
+      const description = document.getElementById('test-desc').value.trim();
+      const blocks = [...document.querySelectorAll('#questions-editor .q-block')];
+      if (!title) throw new Error('Title is required.');
+      if (blocks.length === 0) throw new Error('Add at least one question.');
+      const questions = blocks.map((block, i) => {
+        const text = block.querySelector('.q-text').value.trim();
+        const optRows = [...block.querySelectorAll('.opt-row')];
+        const options = optRows.map(r => r.querySelector('.opt-text').value.trim());
+        const correctIndex = optRows.findIndex(r => r.querySelector('.opt-correct').checked);
+        if (!text) throw new Error(`Question ${i+1}: text is required.`);
+        if (options.length < 2) throw new Error(`Question ${i+1}: at least 2 options required.`);
+        if (options.some(o => !o)) throw new Error(`Question ${i+1}: all options must have text.`);
+        if (correctIndex < 0) throw new Error(`Question ${i+1}: select a correct answer.`);
+        return { text, options, correctIndex };
+      });
+      return { title, description, questions };
+    }
+
+    async function loadTests() {
+      const data = await api('/api/teacher/tests');
+      tests = data.tests || [];
+      renderTests();
+    }
+
+    async function init() {
+      const status = document.getElementById('status');
+      const accessMessage = document.getElementById('access-message');
+      try {
+        const me = await api('/api/me');
+        currentUser = me.user;
+        renderAccountMenu(currentUser);
+        if (!currentUser) {
+          status.textContent = 'Sign in with Telegram first.';
+          accessMessage.textContent = 'No logged-in Telegram user found. Go back to the login page and sign in.';
+          accessMessage.classList.remove('hidden'); return;
+        }
+        if (!currentUser.isTeacher && !currentUser.isAdmin) {
+          status.textContent = 'Access denied.';
+          accessMessage.textContent = 'This Telegram account is not assigned as a teacher.';
+          accessMessage.classList.remove('hidden'); return;
+        }
+        status.textContent = `Signed in as ${[currentUser.firstName,currentUser.lastName].filter(Boolean).join(' ') || currentUser.username || currentUser.telegramId}.`;
+        document.getElementById('teacher-content').classList.remove('hidden');
+        await loadTests();
+      } catch (e) {
+        status.textContent = 'Failed to load teacher page.';
+        accessMessage.textContent = e.message; accessMessage.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('new-test-btn').addEventListener('click', () => openEditor(null));
+    document.getElementById('add-question-btn').addEventListener('click', () => {
+      const qe = document.getElementById('questions-editor');
+      qe.appendChild(questionBlock({text:'',options:['',''],correctIndex:0}, qe.children.length));
+      renumberQuestions();
+    });
+    document.getElementById('cancel-edit-btn').addEventListener('click', closeEditor);
+    document.getElementById('save-test-btn').addEventListener('click', async () => {
+      const err = document.getElementById('editor-error');
+      err.textContent = '';
+      try {
+        const payload = collectEditorData();
+        if (editingId) await api('/api/teacher/tests/' + encodeURIComponent(editingId), { method:'PUT', body: JSON.stringify(payload) });
+        else await api('/api/teacher/tests', { method:'POST', body: JSON.stringify(payload) });
+        closeEditor();
+        await loadTests();
+      } catch (e) { err.textContent = e.message; }
+    });
+
+    document.getElementById('avatar-btn').addEventListener('click', (e)=>{ e.stopPropagation(); toggleAccountMenu(); });
+    document.getElementById('account-dropdown').addEventListener('click', (e)=>e.stopPropagation());
+    document.getElementById('menu-logout').addEventListener('click', async ()=>{ await fetch('/api/logout',{method:'POST'}); window.location.href='/'; });
+    document.addEventListener('click', closeAccountMenu);
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeAccountMenu(); });
+
+    init();
+  </script>
+</body>
+</html>
