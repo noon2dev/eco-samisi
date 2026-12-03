@@ -105,6 +105,68 @@ function verifyTelegramAuth(data) {
   };
 }
 
+function verifyWebAppInitData(initData) {
+  if (!botToken) {
+    return { ok: false, error: "BOT_TOKEN is not configured" };
+  }
+  if (typeof initData !== "string" || !initData.trim()) {
+    return { ok: false, error: "Invalid initData" };
+  }
+
+  const params = new URLSearchParams(initData);
+  const hash = String(params.get("hash") || "");
+  if (!/^[a-f0-9]{64}$/i.test(hash)) {
+    return { ok: false, error: "Invalid Telegram hash" };
+  }
+
+  const authDate = Number(params.get("auth_date"));
+  if (!Number.isFinite(authDate)) {
+    return { ok: false, error: "Invalid auth_date" };
+  }
+  const ageSeconds = Math.floor(Date.now() / 1000) - authDate;
+  if (ageSeconds > 86400 || ageSeconds < -60) {
+    return { ok: false, error: "Telegram auth data is too old" };
+  }
+
+  const checkString = [...params.entries()]
+    .filter(([key]) => key !== "hash")
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => `${key}=${value}`)
+    .join("\n");
+
+  const secret = crypto.createHmac("sha256", "WebAppData").update(botToken).digest();
+  const computed = crypto.createHmac("sha256", secret).update(checkString).digest("hex");
+  const hashBuf = Buffer.from(hash, "hex");
+  const computedBuf = Buffer.from(computed, "hex");
+  if (hashBuf.length !== computedBuf.length || !crypto.timingSafeEqual(hashBuf, computedBuf)) {
+    return { ok: false, error: "Telegram auth verification failed" };
+  }
+
+  let user;
+  try {
+    user = JSON.parse(params.get("user") || "{}");
+  } catch {
+    return { ok: false, error: "Invalid Telegram user data" };
+  }
+
+  const telegramId = normalizeTelegramId(user.id);
+  if (!telegramId) {
+    return { ok: false, error: "Invalid Telegram user id" };
+  }
+
+  return {
+    ok: true,
+    user: {
+      telegramId,
+      firstName: String(user.first_name || ""),
+      lastName: String(user.last_name || ""),
+      username: String(user.username || ""),
+      photoUrl: String(user.photo_url || ""),
+      authDate,
+    },
+  };
+}
+
 async function seedAdmins() {
   if (!convex || defaultAdminIds.length === 0) return;
   await convex.mutation(api.admins.ensureSeeded, { telegramIds: defaultAdminIds });
@@ -145,6 +207,25 @@ app.get("/api/config", (_req, res) => {
 app.post("/api/auth/telegram", async (req, res) => {
   if (!requireConvex(res)) return;
   const result = verifyTelegramAuth(req.body);
+  if (!result.ok) {
+    res.status(401).json({ error: result.error });
+    return;
+  }
+
+  try {
+    await seedAdmins();
+    const user = await convex.mutation(api.users.upsertFromTelegram, result.user);
+    req.session.telegramId = result.user.telegramId;
+    const isAdmin = await convex.query(api.admins.isAdmin, { telegramId: result.user.telegramId });
+    res.json({ user: { ...user, isAdmin } });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Failed to sign in" });
+  }
+});
+
+app.post("/api/auth/webapp", async (req, res) => {
+  if (!requireConvex(res)) return;
+  const result = verifyWebAppInitData(req.body?.initData);
   if (!result.ok) {
     res.status(401).json({ error: result.error });
     return;
