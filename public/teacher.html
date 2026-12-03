@@ -185,17 +185,59 @@
       head.appendChild(removeQ);
       const textField = document.createElement('div'); textField.className='field';
       textField.innerHTML = `<label>Question text</label><input type="text" class="q-text" placeholder="Enter question" value="${escapeHtml(q.text||'')}">`;
+
+      const presetField = document.createElement('div'); presetField.className='field';
+      presetField.innerHTML = `<label>Options</label>`;
+      const presetRow = document.createElement('div'); presetRow.className='row'; presetRow.style.marginBottom='12px';
+      const presetSel = document.createElement('select');
+      presetSel.className = 'opt-preset';
+      presetSel.style.height='40px'; presetSel.style.padding='0 12px'; presetSel.style.borderRadius='8px'; presetSel.style.border='1px solid rgba(250,249,245,.12)';
+      presetSel.style.background='var(--surface-dark-elevated)'; presetSel.style.color='var(--on-dark)'; presetSel.style.font='inherit'; presetSel.style.fontSize='14px';
+      [['2','2 options'],['4','4 options'],['custom','Custom']].forEach(([v,t]) => { const o=document.createElement('option'); o.value=v; o.textContent=t; presetSel.appendChild(o); });
+      presetRow.appendChild(presetSel);
+      presetField.appendChild(presetRow);
+
       const optsWrap = document.createElement('div'); optsWrap.className='opts-wrap';
       const opts = Array.isArray(q.options) && q.options.length ? q.options : ['',''];
       const correct = Number.isInteger(q.correctIndex) ? q.correctIndex : 0;
+      const initialPreset = opts.length === 2 ? '2' : opts.length === 4 ? '4' : 'custom';
+      presetSel.value = initialPreset;
       opts.forEach((opt, oi) => optsWrap.appendChild(optionRow(opt, oi, correct===oi, idx)));
-      const addOpt = document.createElement('button'); addOpt.type='button'; addOpt.className='small-btn'; addOpt.style.marginTop='8px'; addOpt.textContent='Add option';
+
+      const addOpt = document.createElement('button'); addOpt.type='button'; addOpt.className='small-btn add-opt-btn'; addOpt.style.marginTop='8px'; addOpt.textContent='Add option';
+
+      function syncAddOptVisibility() {
+        addOpt.classList.toggle('hidden', presetSel.value !== 'custom');
+      }
+
+      function setOptionCount(count) {
+        const current = [...optsWrap.querySelectorAll('.opt-row')].map(r => ({
+          value: r.querySelector('.opt-text').value,
+          checked: r.querySelector('.opt-correct').checked,
+        }));
+        while (current.length < count) current.push({ value:'', checked:false });
+        const next = current.slice(0, count);
+        if (!next.some(o => o.checked)) next[0].checked = true;
+        optsWrap.innerHTML = '';
+        next.forEach((o, oi) => optsWrap.appendChild(optionRow(o.value, oi, o.checked, Number(wrap.dataset.index))));
+        renumberQuestions();
+        syncAddOptVisibility();
+      }
+
+      presetSel.addEventListener('change', () => {
+        if (presetSel.value === '2') setOptionCount(2);
+        else if (presetSel.value === '4') setOptionCount(4);
+        else { syncAddOptVisibility(); renumberQuestions(); }
+      });
+
       addOpt.addEventListener('click', () => {
         const count = optsWrap.querySelectorAll('.opt-row').length;
-        optsWrap.appendChild(optionRow('', count, false, idx));
+        optsWrap.appendChild(optionRow('', count, false, Number(wrap.dataset.index)));
         renumberQuestions();
       });
-      wrap.append(head, textField, optsWrap, addOpt);
+
+      syncAddOptVisibility();
+      wrap.append(head, textField, presetField, optsWrap, addOpt);
       return wrap;
     }
 
@@ -207,11 +249,19 @@
       const input = document.createElement('input'); input.type='text'; input.className='opt-text'; input.placeholder='Option'; input.value=value||'';
       const rem = document.createElement('button'); rem.type='button'; rem.className='small-btn danger'; rem.textContent='Remove';
       rem.addEventListener('click', () => {
-        const wrap = row.closest('.opts-wrap');
-        if (wrap.querySelectorAll('.opt-row').length <= 2) return alert('At least 2 options required.');
+        const wrapOpts = row.closest('.opts-wrap');
+        if (wrapOpts.querySelectorAll('.opt-row').length <= 2) return alert('At least 2 options required.');
         const wasChecked = radio.checked;
         row.remove();
-        if (wasChecked) { const first = wrap.querySelector('.opt-correct'); if (first) first.checked = true; }
+        if (wasChecked) { const first = wrapOpts.querySelector('.opt-correct'); if (first) first.checked = true; }
+        const block = wrapOpts.closest('.q-block');
+        const preset = block?.querySelector('.opt-preset');
+        const count = wrapOpts.querySelectorAll('.opt-row').length;
+        if (preset && String(count) !== preset.value) {
+          preset.value = 'custom';
+          const addBtn = block.querySelector('.add-opt-btn');
+          if (addBtn) addBtn.classList.remove('hidden');
+        }
       });
       row.append(radio, input, rem);
       return row;
