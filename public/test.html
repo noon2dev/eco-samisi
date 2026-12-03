@@ -47,6 +47,11 @@
     }
     .shield-overlay.visible { display: flex; }
     .shield-overlay p { margin: 0; font-size: 16px; color: var(--muted); }
+    .watermark {
+      position: fixed; inset: 0; z-index: 25; pointer-events: none; overflow: hidden; opacity: 0.14;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='220'%3E%3Ctext x='20' y='110' fill='%23141413' font-size='18' font-family='Arial' transform='rotate(-28 160 110)'%3EEco SamISI%3C/text%3E%3C/svg%3E");
+      background-repeat: repeat;
+    }
     .camera-wrap {
       position: fixed; top: 16px; right: 16px; width: 220px; height: 220px; border-radius: 50%;
       overflow: hidden; border: 1px solid var(--hairline); background: var(--surface-card);
@@ -67,6 +72,7 @@
     <div class="camera-status" id="camera-status">Camera off</div>
   </div>
   <div class="shield-overlay" id="shield-overlay"><p>Return to the test to continue.</p></div>
+  <div class="watermark" id="watermark" aria-hidden="true"></div>
   <div class="page">
     <nav class="nav"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Eco SamISI</a></nav>
     <p class="eyebrow">Test</p>
@@ -123,6 +129,12 @@
         form.classList.remove('hidden');
         document.getElementById('actions').classList.remove('hidden');
         startCamera();
+        fetch('/api/me').then(r => r.json()).then(d => {
+          const u = d?.user;
+          const label = u ? `Eco SamISI · ${u.telegramId || ''}` : 'Eco SamISI';
+          const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='340' height='220'><text x='20' y='110' fill='%23141413' font-size='18' font-family='Arial' transform='rotate(-28 170 110)'>${esc(label)}</text></svg>`;
+          document.getElementById('watermark').style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+        }).catch(() => {});
       } catch (e) {
         document.getElementById('title').textContent = 'Could not load test';
         err.textContent = e.message;
