@@ -169,10 +169,10 @@
     .button-primary:active { background: var(--primary-active); }
     .button-secondary { background: var(--canvas); color: var(--ink); border-color: var(--hairline); }
     .panel {
-      background: var(--surface-card);
+      background: transparent;
       color: var(--ink);
-      border-radius: var(--radius-xl);
-      padding: 32px;
+      border-radius: 0;
+      padding: 0;
     }
     .panel-label {
       font-size: 12px;
@@ -200,10 +200,10 @@
     .error { color: var(--error); font-size: 14px; min-height: 21px; margin-top: 12px; }
     .profile {
       display: none;
-      background: var(--canvas);
-      border: 1px solid var(--hairline);
-      border-radius: var(--radius-lg);
-      padding: 24px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
     }
     .profile.visible { display: block; }
     .profile-header { display: flex; gap: 16px; align-items: center; margin-bottom: 20px; }
@@ -278,7 +278,6 @@
       <div class="panel" id="identify">
         <p class="panel-label">Identification</p>
         <h2>Your Telegram profile</h2>
-        <p>Authenticate with Telegram to verify your identity.</p>
         <div id="telegram-login"></div>
         <div id="error" class="error" aria-live="polite"></div>
 
