@@ -21,13 +21,15 @@
     h1 { margin:0 0 12px; font-family:"Cormorant Garamond",Garamond,"Times New Roman",serif; font-size:clamp(36px,5vw,52px); font-weight:500; line-height:1.1; letter-spacing:-1px; }
     .desc { color:var(--body); font-size:16px; margin:0 0 32px; }
     .card { background:var(--surface-card); border-radius:var(--radius-lg); padding:28px; margin-bottom:20px; min-width:0; }
-    .q-title { font-size:16px; font-weight:500; margin:0 0 16px; color:var(--ink); }
-    .opt { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:8px; cursor:pointer; margin-bottom:4px; }
-    .opt:hover { background:var(--surface-soft); }
-    .opt input { margin-top:3px; accent-color:var(--primary); }
-    .opt span { font-size:14px; color:var(--body); }
-    .opt.correct { background:rgba(93,184,114,.12); }
-    .opt.wrong { background:rgba(198,69,69,.08); }
+    .q-title { font-size:18px; font-weight:500; margin:0 0 18px; color:var(--ink); line-height:1.45; }
+    .opt { display:flex; gap:12px; align-items:flex-start; padding:14px 16px; border-radius:10px; cursor:pointer; margin-bottom:10px; border:1px solid var(--hairline); background:var(--canvas); transition: border-color .15s, background .15s; }
+    .opt:hover { border-color:#d7cec1; background:var(--surface-soft); }
+    .opt:has(input:checked) { border-color:var(--primary); background:rgba(204,120,92,.08); }
+    .opt input { margin-top:2px; width:18px; height:18px; accent-color:var(--primary); flex-shrink:0; }
+    .opt span { font-size:15px; color:var(--body); line-height:1.5; }
+    .opt.correct { background:rgba(93,184,114,.12); border-color:rgba(93,184,114,.4); }
+    .opt.wrong { background:rgba(198,69,69,.08); border-color:rgba(198,69,69,.25); }
+    .opt.correct span, .opt:has(input:checked) span { color:var(--ink); }
     button { height:40px; padding:0 20px; border-radius:var(--radius-md); border:1px solid var(--primary); background:var(--primary); color:var(--on-primary); font:inherit; font-size:14px; font-weight:500; cursor:pointer; }
     button:active { background:var(--primary-active); }
     .muted { color:var(--muted); font-size:14px; }
