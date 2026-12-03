@@ -40,6 +40,32 @@
     .mark::after { width: 14px; height: 2px; }
     .nav-link { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
     .nav-link:hover { color: var(--ink); }
+    .nav-right { display: flex; align-items: center; gap: 12px; position: relative; }
+    .account-menu { position: relative; display: none; }
+    .account-menu.visible { display: block; }
+    .avatar-btn {
+      width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--hairline);
+      background: var(--surface-card); color: var(--ink); padding: 0; cursor: pointer;
+      display: grid; place-items: center; overflow: hidden; font: inherit; font-size: 14px; font-weight: 600;
+    }
+    .avatar-btn:hover { border-color: #d7cec1; }
+    .avatar-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .menu-dropdown {
+      position: absolute; top: calc(100% + 10px); right: 0; min-width: 220px;
+      background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--radius-lg);
+      box-shadow: 0 8px 24px rgba(20,20,19,0.08); padding: 8px; display: none; z-index: 20;
+    }
+    .menu-dropdown.open { display: block; }
+    .menu-header { padding: 12px 12px 10px; border-bottom: 1px solid var(--hairline); margin-bottom: 6px; }
+    .menu-name { font-size: 14px; font-weight: 500; color: var(--ink); }
+    .menu-username { font-size: 13px; color: var(--muted); margin-top: 2px; word-break: break-word; }
+    .menu-item {
+      width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      border: 0; background: transparent; color: var(--body-strong, #252523); font: inherit; font-size: 14px;
+      text-decoration: none; border-radius: 6px; cursor: pointer; text-align: left;
+    }
+    .menu-item:hover { background: var(--surface-soft); color: var(--ink); }
+    .menu-item.danger { color: var(--error); }
     .hero { padding: 24px 0 48px; }
     .eyebrow { font-size: 12px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin: 0 0 16px; }
     h1 { margin: 0 0 16px; font-family: "Cormorant Garamond", Garamond, "Times New Roman", serif; font-size: clamp(40px, 5vw, 56px); font-weight: 500; line-height: 1.1; letter-spacing: -1px; }
@@ -69,6 +95,10 @@
     button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
     button.primary:active { background: var(--primary-active); }
     button.danger { color: var(--error); border-color: rgba(198,69,69,0.25); background: transparent; }
+    .avatar-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--hairline); background: var(--surface-card); display: grid; place-items: center; overflow: hidden; }
+    .menu-item { width: 100%; height: auto; padding: 10px 12px; border: 0; border-radius: 6px; background: transparent; justify-content: flex-start; display: flex; color: #252523; font-weight: 400; }
+    .menu-item:hover { background: var(--surface-soft); color: var(--ink); }
+    .menu-item.danger { color: var(--error); border: 0; background: transparent; }
     .card-dark button.danger { color: #ffb4a8; border-color: rgba(255,180,168,0.25); }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { padding: 14px 8px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; }
@@ -84,7 +114,22 @@
   <div class="page">
     <nav class="nav">
       <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Eco SamISI</a>
-      <a class="nav-link" href="/">Back to login</a>
+      <div class="nav-right">
+        <div class="account-menu" id="account-menu">
+          <button class="avatar-btn" id="avatar-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu">
+            <span id="avatar-btn-fallback">?</span>
+          </button>
+          <div class="menu-dropdown" id="account-dropdown" role="menu">
+            <div class="menu-header">
+              <div class="menu-name" id="menu-name"></div>
+              <div class="menu-username" id="menu-username"></div>
+            </div>
+            <a class="menu-item" id="menu-profile" href="/#identify" role="menuitem">Profile</a>
+            <a class="menu-item hidden" id="menu-admin" href="/admin.html" role="menuitem">Admin panel</a>
+            <button class="menu-item danger" id="menu-logout" type="button" role="menuitem">Log out</button>
+          </div>
+        </div>
+      </div>
     </nav>
 
     <section class="hero">
@@ -135,6 +180,50 @@
 
   <script>
     let currentUser = null;
+
+    function closeAccountMenu() {
+      const dropdown = document.getElementById('account-dropdown');
+      const btn = document.getElementById('avatar-btn');
+      dropdown.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleAccountMenu() {
+      const dropdown = document.getElementById('account-dropdown');
+      const btn = document.getElementById('avatar-btn');
+      const open = dropdown.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function renderAccountMenu(user) {
+      const menu = document.getElementById('account-menu');
+      const btn = document.getElementById('avatar-btn');
+      const adminLink = document.getElementById('menu-admin');
+      if (!user) {
+        menu.classList.remove('visible');
+        closeAccountMenu();
+        btn.innerHTML = '<span>?</span>';
+        adminLink.classList.add('hidden');
+        return;
+      }
+      const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || 'User';
+      const initial = (user.firstName || user.username || '?').trim().charAt(0).toUpperCase();
+      btn.innerHTML = '';
+      if (user.photoUrl) {
+        const img = document.createElement('img');
+        img.src = user.photoUrl;
+        img.alt = fullName;
+        btn.appendChild(img);
+      } else {
+        const span = document.createElement('span');
+        span.textContent = initial;
+        btn.appendChild(span);
+      }
+      document.getElementById('menu-name').textContent = fullName;
+      document.getElementById('menu-username').textContent = user.username ? '@' + user.username : 'ID ' + user.telegramId;
+      adminLink.classList.toggle('hidden', !user.isAdmin);
+      menu.classList.add('visible');
+    }
 
     function setError(msg) { document.getElementById('admin-id-error').textContent = msg || ''; }
     function setBotTokenError(msg) { document.getElementById('bot-token-error').textContent = msg || ''; }
@@ -244,6 +333,7 @@
       try {
         const me = await api('/api/me');
         currentUser = me.user;
+        renderAccountMenu(currentUser);
         if (!currentUser) {
           status.textContent = 'Sign in with Telegram first.';
           accessMessage.textContent = 'No logged-in Telegram user found. Go back to the login page and sign in.';
@@ -301,6 +391,19 @@
         setBotTokenError(error.message);
       }
     });
+
+    document.getElementById('avatar-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleAccountMenu();
+    });
+    document.getElementById('menu-profile').addEventListener('click', () => closeAccountMenu());
+    document.getElementById('menu-logout').addEventListener('click', async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/';
+    });
+    document.getElementById('account-dropdown').addEventListener('click', (e) => e.stopPropagation());
+    document.addEventListener('click', () => closeAccountMenu());
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAccountMenu(); });
 
     init();
   </script>

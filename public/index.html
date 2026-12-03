@@ -31,6 +31,7 @@
       --radius-xl: 16px;
     }
     * { box-sizing: border-box; }
+    .hidden { display: none !important; }
     body {
       margin: 0;
       min-height: 100vh;
@@ -83,6 +84,32 @@
       font-weight: 500;
     }
     .nav-link:hover { color: var(--ink); }
+    .nav-right { display: flex; align-items: center; gap: 12px; position: relative; }
+    .account-menu { position: relative; display: none; }
+    .account-menu.visible { display: block; }
+    .avatar-btn {
+      width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--hairline);
+      background: var(--surface-card); color: var(--ink); padding: 0; cursor: pointer;
+      display: grid; place-items: center; overflow: hidden; font: inherit; font-size: 14px; font-weight: 600;
+    }
+    .avatar-btn:hover { border-color: #d7cec1; }
+    .avatar-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .menu-dropdown {
+      position: absolute; top: calc(100% + 10px); right: 0; min-width: 220px;
+      background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--radius-lg);
+      box-shadow: 0 8px 24px rgba(20,20,19,0.08); padding: 8px; display: none; z-index: 20;
+    }
+    .menu-dropdown.open { display: block; }
+    .menu-header { padding: 12px 12px 10px; border-bottom: 1px solid var(--hairline); margin-bottom: 6px; }
+    .menu-name { font-size: 14px; font-weight: 500; color: var(--ink); }
+    .menu-username { font-size: 13px; color: var(--muted); margin-top: 2px; word-break: break-word; }
+    .menu-item {
+      width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      border: 0; background: transparent; color: var(--body-strong); font: inherit; font-size: 14px;
+      text-decoration: none; border-radius: 6px; cursor: pointer; text-align: left;
+    }
+    .menu-item:hover { background: var(--surface-soft); color: var(--ink); }
+    .menu-item.danger { color: var(--error); }
     .hero {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -223,7 +250,22 @@
   <div class="page">
     <nav class="nav">
       <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Eco SamISI</a>
-      <a class="nav-link" href="/admin.html">Admin</a>
+      <div class="nav-right">
+        <div class="account-menu" id="account-menu">
+          <button class="avatar-btn" id="avatar-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu">
+            <span id="avatar-btn-fallback">?</span>
+          </button>
+          <div class="menu-dropdown" id="account-dropdown" role="menu">
+            <div class="menu-header">
+              <div class="menu-name" id="menu-name"></div>
+              <div class="menu-username" id="menu-username"></div>
+            </div>
+            <a class="menu-item" id="menu-profile" href="#identify" role="menuitem">Profile</a>
+            <a class="menu-item hidden" id="menu-admin" href="/admin.html" role="menuitem">Admin panel</a>
+            <button class="menu-item danger" id="menu-logout" type="button" role="menuitem">Log out</button>
+          </div>
+        </div>
+      </div>
     </nav>
 
     <section class="hero">
@@ -281,14 +323,64 @@
 
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>
+    let currentUser = null;
+
     function setError(message) {
       document.getElementById('error').textContent = message || '';
     }
 
+    function closeAccountMenu() {
+      const dropdown = document.getElementById('account-dropdown');
+      const btn = document.getElementById('avatar-btn');
+      dropdown.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleAccountMenu() {
+      const dropdown = document.getElementById('account-dropdown');
+      const btn = document.getElementById('avatar-btn');
+      const open = dropdown.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function renderAccountMenu(user) {
+      const menu = document.getElementById('account-menu');
+      const btn = document.getElementById('avatar-btn');
+      const adminLink = document.getElementById('menu-admin');
+      if (!user) {
+        menu.classList.remove('visible');
+        closeAccountMenu();
+        btn.innerHTML = '<span>?</span>';
+        adminLink.classList.add('hidden');
+        return;
+      }
+
+      const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || 'User';
+      const initial = (user.firstName || user.username || '?').trim().charAt(0).toUpperCase();
+      btn.innerHTML = '';
+      if (user.photoUrl) {
+        const img = document.createElement('img');
+        img.src = user.photoUrl;
+        img.alt = fullName;
+        btn.appendChild(img);
+      } else {
+        const span = document.createElement('span');
+        span.textContent = initial;
+        btn.appendChild(span);
+      }
+
+      document.getElementById('menu-name').textContent = fullName;
+      document.getElementById('menu-username').textContent = user.username ? '@' + user.username : 'ID ' + user.telegramId;
+      adminLink.classList.toggle('hidden', !user.isAdmin);
+      menu.classList.add('visible');
+    }
+
     function renderProfile(user) {
+      currentUser = user;
       const profile = document.getElementById('profile');
       const avatarWrap = document.getElementById('avatar-wrap');
       avatarWrap.innerHTML = '';
+      renderAccountMenu(user);
       if (!user) {
         profile.classList.remove('visible');
         return;
@@ -391,9 +483,27 @@
       }
     }
 
-    document.getElementById('logout').addEventListener('click', async () => {
+    async function logout() {
       await fetch('/api/logout', { method: 'POST' });
       renderProfile(null);
+      closeAccountMenu();
+    }
+
+    document.getElementById('logout').addEventListener('click', logout);
+    document.getElementById('menu-logout').addEventListener('click', logout);
+    document.getElementById('avatar-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleAccountMenu();
+    });
+    document.getElementById('menu-profile').addEventListener('click', () => {
+      closeAccountMenu();
+    });
+    document.getElementById('account-dropdown').addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+    document.addEventListener('click', () => closeAccountMenu());
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAccountMenu();
     });
 
     init();
