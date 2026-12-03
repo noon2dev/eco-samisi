@@ -4,60 +4,280 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Telegram Identification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
-    :root { --bg:#f5f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb; --accent:#229ed9; --danger:#b91c1c; }
+    :root {
+      --canvas: #faf9f5;
+      --surface-soft: #f5f0e8;
+      --surface-card: #efe9de;
+      --surface-dark: #181715;
+      --surface-dark-elevated: #252320;
+      --ink: #141413;
+      --body-strong: #252523;
+      --body: #3d3d3a;
+      --muted: #6c6a64;
+      --muted-soft: #8e8b82;
+      --hairline: #e6dfd8;
+      --primary: #cc785c;
+      --primary-active: #a9583e;
+      --on-primary: #ffffff;
+      --on-dark: #faf9f5;
+      --on-dark-soft: #a09d96;
+      --error: #c64545;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+    }
     * { box-sizing: border-box; }
-    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
-    .card { width:min(100%,460px); background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
-    .topbar { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; margin-bottom:8px; }
-    h1 { margin:0; font-size:1.5rem; }
-    .admin-link { color:var(--accent); text-decoration:none; font-size:.95rem; white-space:nowrap; }
-    p { margin:0 0 20px; color:var(--muted); line-height:1.5; }
-    #telegram-login { min-height:40px; margin-bottom:20px; }
-    #profile { display:none; border-top:1px solid var(--border); padding-top:20px; }
-    #profile.visible { display:block; }
-    .profile-header { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
-    .avatar,.avatar-placeholder { width:56px; height:56px; border-radius:50%; flex-shrink:0; }
-    .avatar { object-fit:cover; background:#e5eef5; }
-    .avatar-placeholder { background:#e5eef5; color:var(--accent); display:grid; place-items:center; font-weight:700; }
-    .name { font-weight:600; font-size:1.05rem; }
-    .username { color:var(--muted); font-size:.95rem; }
-    dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:8px 16px; font-size:.95rem; }
-    dt { color:var(--muted); } dd { margin:0; word-break:break-word; }
-    .error { color:var(--danger); font-size:.95rem; margin-top:12px; }
-    .actions { margin-top:16px; display:flex; gap:8px; }
-    button { padding:10px 14px; border:1px solid var(--border); border-radius:8px; background:#fff; font:inherit; cursor:pointer; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.55;
+    }
+    .page {
+      width: min(100%, 1200px);
+      margin: 0 auto;
+      padding: 32px 24px 96px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 0 48px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .mark {
+      width: 14px;
+      height: 14px;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .mark::before, .mark::after {
+      content: "";
+      position: absolute;
+      background: var(--ink);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .mark::before { width: 2px; height: 14px; }
+    .mark::after { width: 14px; height: 2px; }
+    .nav-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .nav-link:hover { color: var(--ink); }
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: center;
+      padding: 24px 0 96px;
+    }
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 16px;
+    }
+    h1 {
+      margin: 0 0 24px;
+      font-family: "Cormorant Garamond", Garamond, "Times New Roman", serif;
+      font-size: clamp(40px, 6vw, 64px);
+      font-weight: 500;
+      line-height: 1.05;
+      letter-spacing: -1.5px;
+      color: var(--ink);
+    }
+    .lead {
+      margin: 0 0 32px;
+      max-width: 560px;
+      font-size: 18px;
+      line-height: 1.55;
+      color: var(--body);
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 40px;
+      padding: 0 20px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .button-primary { background: var(--primary); color: var(--on-primary); }
+    .button-primary:active { background: var(--primary-active); }
+    .button-secondary { background: var(--canvas); color: var(--ink); border-color: var(--hairline); }
+    .panel {
+      background: var(--surface-dark);
+      color: var(--on-dark);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      min-height: 420px;
+    }
+    .panel-label {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--on-dark-soft);
+      margin: 0 0 16px;
+    }
+    .panel h2 {
+      margin: 0 0 16px;
+      font-family: "Cormorant Garamond", Garamond, "Times New Roman", serif;
+      font-size: 36px;
+      font-weight: 500;
+      line-height: 1.15;
+      letter-spacing: -0.5px;
+    }
+    .panel p {
+      margin: 0 0 24px;
+      color: var(--on-dark-soft);
+      font-size: 16px;
+    }
+    #telegram-login { min-height: 40px; margin-bottom: 24px; }
+    .error { color: #ffb4a8; font-size: 14px; min-height: 21px; margin-top: 12px; }
+    .profile {
+      display: none;
+      background: var(--surface-dark-elevated);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+    .profile.visible { display: block; }
+    .profile-header { display: flex; gap: 16px; align-items: center; margin-bottom: 20px; }
+    .avatar, .avatar-placeholder {
+      width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0;
+    }
+    .avatar { object-fit: cover; background: #333; }
+    .avatar-placeholder {
+      display: grid; place-items: center; background: #333; color: var(--on-dark);
+      font-weight: 600;
+    }
+    .name { font-size: 18px; font-weight: 500; color: var(--on-dark); }
+    .username { font-size: 14px; color: var(--on-dark-soft); }
+    dl { margin: 0; display: grid; grid-template-columns: 120px 1fr; gap: 10px 16px; font-size: 14px; }
+    dt { color: var(--on-dark-soft); }
+    dd { margin: 0; color: var(--on-dark); word-break: break-word; }
+    .logout {
+      margin-top: 20px;
+      background: transparent;
+      color: var(--on-dark);
+      border: 1px solid rgba(250,249,245,0.2);
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .info-card {
+      background: var(--surface-card);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+    }
+    .info-card h3 {
+      margin: 0 0 12px;
+      font-family: "Cormorant Garamond", Garamond, "Times New Roman", serif;
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: -0.3px;
+    }
+    .info-card p { margin: 0; color: var(--body); font-size: 16px; }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; padding-bottom: 64px; }
+      .info-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="topbar">
-      <h1>Identify with Telegram</h1>
-      <a class="admin-link" href="/admin.html">Admin</a>
-    </div>
-    <p>Sign in with Telegram. Your identity is verified on the server and stored in the database.</p>
-    <div id="telegram-login"></div>
-    <div id="error" class="error" aria-live="polite"></div>
+  <div class="page">
+    <nav class="nav">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Eco SamISI</a>
+      <a class="nav-link" href="/admin.html">Admin</a>
+    </nav>
 
-    <section id="profile" aria-live="polite">
-      <div class="profile-header">
-        <div id="avatar-wrap"></div>
-        <div>
-          <div class="name" id="profile-name"></div>
-          <div class="username" id="profile-username"></div>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Telegram identity</p>
+        <h1>Know who is who, with clarity.</h1>
+        <p class="lead">Sign in through Telegram to verify your identity. Opened as a Mini App, the account is recognized automatically; in a browser, the Telegram login widget is available as a fallback.</p>
+        <div class="actions">
+          <a class="button button-primary" href="#identify">Identify</a>
+          <a class="button button-secondary" href="/admin.html">Open admin</a>
         </div>
       </div>
-      <dl>
-        <dt>Telegram ID</dt><dd id="profile-id"></dd>
-        <dt>First name</dt><dd id="profile-first"></dd>
-        <dt>Last name</dt><dd id="profile-last"></dd>
-        <dt>Auth date</dt><dd id="profile-auth-date"></dd>
-      </dl>
-      <div class="actions">
-        <button id="logout" type="button">Log out</button>
+
+      <div class="panel" id="identify">
+        <p class="panel-label">Identification</p>
+        <h2>Your Telegram profile</h2>
+        <p>Authenticate with Telegram. The server verifies the login and stores the user in Convex.</p>
+        <div id="telegram-login"></div>
+        <div id="error" class="error" aria-live="polite"></div>
+
+        <section id="profile" class="profile" aria-live="polite">
+          <div class="profile-header">
+            <div id="avatar-wrap"></div>
+            <div>
+              <div class="name" id="profile-name"></div>
+              <div class="username" id="profile-username"></div>
+            </div>
+          </div>
+          <dl>
+            <dt>Telegram ID</dt><dd id="profile-id"></dd>
+            <dt>First name</dt><dd id="profile-first"></dd>
+            <dt>Last name</dt><dd id="profile-last"></dd>
+            <dt>Auth date</dt><dd id="profile-auth-date"></dd>
+          </dl>
+          <button id="logout" type="button" class="button logout">Log out</button>
+        </section>
       </div>
     </section>
-  </main>
+
+    <section class="info-grid">
+      <article class="info-card">
+        <h3>Verified</h3>
+        <p>Telegram login data is checked on the server before a session is created.</p>
+      </article>
+      <article class="info-card">
+        <h3>Stored</h3>
+        <p>Identified users are saved in Convex so admins can review who signed in.</p>
+      </article>
+      <article class="info-card">
+        <h3>Managed</h3>
+        <p>Admins can review users and manage admin Telegram IDs from the admin panel.</p>
+      </article>
+    </section>
+  </div>
 
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>
