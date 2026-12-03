@@ -35,10 +35,25 @@
     .result { background:var(--surface-card); border-radius:var(--radius-lg); padding:28px; margin-bottom:24px; }
     .score { font-family:"Cormorant Garamond",Garamond,serif; font-size:40px; font-weight:500; margin:0 0 8px; }
     .hidden { display:none !important; }
-    @media (max-width:720px) { .page { padding:24px 16px 64px; } .card, .result { padding:20px; } }
+    .camera-wrap {
+      position: fixed; top: 16px; right: 16px; width: 132px; height: 132px; border-radius: 50%;
+      overflow: hidden; border: 1px solid var(--hairline); background: var(--surface-card);
+      box-shadow: 0 8px 24px rgba(20,20,19,0.08); z-index: 30;
+    }
+    .camera-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+    .camera-status {
+      position: absolute; inset: 0; display: grid; place-items: center; padding: 12px;
+      font-size: 12px; color: var(--muted); text-align: center; background: var(--surface-card);
+    }
+    .camera-status.hidden { display: none !important; }
+    @media (max-width:720px) { .page { padding:120px 16px 64px; } .card, .result { padding:20px; } .camera-wrap { width: 88px; height: 88px; top: 12px; right: 12px; } }
   </style>
 </head>
 <body>
+  <div class="camera-wrap" id="camera-wrap" aria-label="Camera preview">
+    <video id="camera-video" autoplay playsinline muted></video>
+    <div class="camera-status" id="camera-status">Camera off</div>
+  </div>
   <div class="page">
     <nav class="nav"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Eco SamISI</a></nav>
     <p class="eyebrow">Test</p>
@@ -53,6 +68,21 @@
     const id = new URLSearchParams(location.search).get('id');
     let test = null;
     function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    async function startCamera() {
+      const video = document.getElementById('camera-video');
+      const status = document.getElementById('camera-status');
+      if (!navigator.mediaDevices?.getUserMedia) {
+        status.textContent = 'Camera not supported';
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        video.srcObject = stream;
+        status.classList.add('hidden');
+      } catch (e) {
+        status.textContent = 'Camera permission needed';
+      }
+    }
     async function init() {
       const err = document.getElementById('error');
       if (!id) { document.getElementById('title').textContent = 'Test not found'; err.textContent = 'Missing test ID.'; return; }
@@ -78,6 +108,7 @@
         });
         form.classList.remove('hidden');
         document.getElementById('actions').classList.remove('hidden');
+        startCamera();
       } catch (e) {
         document.getElementById('title').textContent = 'Could not load test';
         err.textContent = e.message;
