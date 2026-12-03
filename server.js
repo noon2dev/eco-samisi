@@ -494,6 +494,58 @@ app.delete("/api/teacher/tests/:id", requireTeacher, async (req, res) => {
   }
 });
 
+app.get("/api/tests/:id", async (req, res) => {
+  if (!requireConvex(res)) return;
+  try {
+    const test = await convex.query(api.tests.get, { id: req.params.id });
+    if (!test) {
+      res.status(404).json({ error: "Test not found" });
+      return;
+    }
+    res.json({
+      test: {
+        _id: test._id,
+        title: test.title,
+        description: test.description || "",
+        questions: (test.questions || []).map((q, i) => ({
+          index: i,
+          text: q.text,
+          options: q.options,
+        })),
+      },
+    });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Failed to load test" });
+  }
+});
+
+app.post("/api/tests/:id/submit", async (req, res) => {
+  if (!requireConvex(res)) return;
+  try {
+    const test = await convex.query(api.tests.get, { id: req.params.id });
+    if (!test) {
+      res.status(404).json({ error: "Test not found" });
+      return;
+    }
+    const answers = Array.isArray(req.body?.answers) ? req.body.answers : [];
+    const results = (test.questions || []).map((q, i) => {
+      const selected = Number(answers[i]);
+      const correct = Number(q.correctIndex);
+      const isCorrect = Number.isInteger(selected) && selected === correct;
+      return {
+        index: i,
+        selected: Number.isInteger(selected) ? selected : null,
+        correctIndex: correct,
+        isCorrect,
+      };
+    });
+    const score = results.filter((r) => r.isCorrect).length;
+    res.json({ score, total: results.length, results, title: test.title });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Failed to submit test" });
+  }
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get(/^\/(?!api).*/, (_req, res) => {

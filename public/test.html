@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test - Eco SamISI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --canvas:#faf9f5; --surface-card:#efe9de; --surface-soft:#f5f0e8; --ink:#141413; --body:#3d3d3a; --muted:#6c6a64; --hairline:#e6dfd8; --primary:#cc785c; --primary-active:#a9583e; --on-primary:#fff; --error:#c64545; --success:#5db872; --radius-md:8px; --radius-lg:12px; }
+    * { box-sizing:border-box; } html,body { margin:0; overflow-x:hidden; }
+    body { background:var(--canvas); color:var(--ink); font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; line-height:1.55; }
+    .page { width:min(100%,800px); margin:0 auto; padding:32px 24px 96px; }
+    .nav { display:flex; align-items:center; justify-content:space-between; padding:8px 0 48px; }
+    .brand { display:inline-flex; align-items:center; gap:10px; color:var(--ink); text-decoration:none; font-size:14px; font-weight:500; }
+    .mark { width:14px; height:14px; position:relative; flex-shrink:0; }
+    .mark::before,.mark::after { content:""; position:absolute; background:var(--ink); left:50%; top:50%; transform:translate(-50%,-50%); }
+    .mark::before { width:2px; height:14px; } .mark::after { width:14px; height:2px; }
+    .eyebrow { font-size:12px; font-weight:500; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin:0 0 16px; }
+    h1 { margin:0 0 12px; font-family:"Cormorant Garamond",Garamond,"Times New Roman",serif; font-size:clamp(36px,5vw,52px); font-weight:500; line-height:1.1; letter-spacing:-1px; }
+    .desc { color:var(--body); font-size:16px; margin:0 0 32px; }
+    .card { background:var(--surface-card); border-radius:var(--radius-lg); padding:28px; margin-bottom:20px; min-width:0; }
+    .q-title { font-size:16px; font-weight:500; margin:0 0 16px; color:var(--ink); }
+    .opt { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:8px; cursor:pointer; margin-bottom:4px; }
+    .opt:hover { background:var(--surface-soft); }
+    .opt input { margin-top:3px; accent-color:var(--primary); }
+    .opt span { font-size:14px; color:var(--body); }
+    .opt.correct { background:rgba(93,184,114,.12); }
+    .opt.wrong { background:rgba(198,69,69,.08); }
+    button { height:40px; padding:0 20px; border-radius:var(--radius-md); border:1px solid var(--primary); background:var(--primary); color:var(--on-primary); font:inherit; font-size:14px; font-weight:500; cursor:pointer; }
+    button:active { background:var(--primary-active); }
+    .muted { color:var(--muted); font-size:14px; }
+    .error { color:var(--error); font-size:14px; margin-top:12px; }
+    .result { background:var(--surface-card); border-radius:var(--radius-lg); padding:28px; margin-bottom:24px; }
+    .score { font-family:"Cormorant Garamond",Garamond,serif; font-size:40px; font-weight:500; margin:0 0 8px; }
+    .hidden { display:none !important; }
+    @media (max-width:720px) { .page { padding:24px 16px 64px; } .card, .result { padding:20px; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav class="nav"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Eco SamISI</a></nav>
+    <p class="eyebrow">Test</p>
+    <h1 id="title">Loading...</h1>
+    <p id="desc" class="desc"></p>
+    <div id="error" class="error"></div>
+    <div id="result" class="result hidden"></div>
+    <form id="test-form" class="hidden"></form>
+    <div id="actions" class="hidden"><button type="button" id="submit-btn">Submit answers</button></div>
+  </div>
+  <script>
+    const id = new URLSearchParams(location.search).get('id');
+    let test = null;
+    function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    async function init() {
+      const err = document.getElementById('error');
+      if (!id) { document.getElementById('title').textContent = 'Test not found'; err.textContent = 'Missing test ID.'; return; }
+      try {
+        const res = await fetch('/api/tests/' + encodeURIComponent(id));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load test');
+        test = data.test;
+        document.getElementById('title').textContent = test.title || 'Test';
+        document.getElementById('desc').textContent = test.description || '';
+        const form = document.getElementById('test-form');
+        form.innerHTML = '';
+        (test.questions || []).forEach((q, qi) => {
+          const card = document.createElement('div'); card.className = 'card'; card.id = 'q-'+qi;
+          const t = document.createElement('p'); t.className = 'q-title'; t.textContent = (qi+1) + '. ' + q.text;
+          card.appendChild(t);
+          (q.options || []).forEach((opt, oi) => {
+            const label = document.createElement('label'); label.className = 'opt'; label.id = `q-${qi}-opt-${oi}`;
+            label.innerHTML = `<input type="radio" name="q${qi}" value="${oi}"><span>${esc(opt)}</span>`;
+            card.appendChild(label);
+          });
+          form.appendChild(card);
+        });
+        form.classList.remove('hidden');
+        document.getElementById('actions').classList.remove('hidden');
+      } catch (e) {
+        document.getElementById('title').textContent = 'Could not load test';
+        err.textContent = e.message;
+      }
+    }
+    document.getElementById('submit-btn').addEventListener('click', async () => {
+      const err = document.getElementById('error'); err.textContent = '';
+      const answers = (test.questions||[]).map((_, qi) => {
+        const checked = document.querySelector(`input[name="q${qi}"]:checked`);
+        return checked ? Number(checked.value) : null;
+      });
+      if (answers.some(a => a === null)) { err.textContent = 'Please answer all questions.'; return; }
+      try {
+        const res = await fetch('/api/tests/' + encodeURIComponent(id) + '/submit', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ answers }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to submit');
+        const result = document.getElementById('result');
+        result.classList.remove('hidden');
+        result.innerHTML = `<p class="eyebrow">Result</p><p class="score">${data.score} / ${data.total}</p><p class="muted">${data.score === data.total ? 'Perfect score.' : 'Review the correct answers below.'}</p>`;
+        (data.results||[]).forEach(r => {
+          const card = document.getElementById('q-'+r.index);
+          if (!card) return;
+          card.querySelectorAll('.opt').forEach((el, oi) => {
+            el.querySelector('input').disabled = true;
+            if (oi === r.correctIndex) el.classList.add('correct');
+            if (oi === r.selected && !r.isCorrect) el.classList.add('wrong');
+          });
+        });
+        document.getElementById('actions').classList.add('hidden');
+        result.scrollIntoView({behavior:'smooth'});
+      } catch (e) { err.textContent = e.message; }
+    });
+    init();
+  </script>
+</body>
+</html>
