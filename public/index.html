@@ -169,18 +169,17 @@
     .button-primary:active { background: var(--primary-active); }
     .button-secondary { background: var(--canvas); color: var(--ink); border-color: var(--hairline); }
     .panel {
-      background: var(--surface-dark);
-      color: var(--on-dark);
+      background: var(--surface-card);
+      color: var(--ink);
       border-radius: var(--radius-xl);
       padding: 32px;
-      min-height: 420px;
     }
     .panel-label {
       font-size: 12px;
       font-weight: 500;
       letter-spacing: 1.5px;
       text-transform: uppercase;
-      color: var(--on-dark-soft);
+      color: var(--muted);
       margin: 0 0 16px;
     }
     .panel h2 {
@@ -190,17 +189,19 @@
       font-weight: 500;
       line-height: 1.15;
       letter-spacing: -0.5px;
+      color: var(--ink);
     }
     .panel p {
       margin: 0 0 24px;
-      color: var(--on-dark-soft);
+      color: var(--body);
       font-size: 16px;
     }
     #telegram-login { min-height: 40px; margin-bottom: 24px; }
-    .error { color: #ffb4a8; font-size: 14px; min-height: 21px; margin-top: 12px; }
+    .error { color: var(--error); font-size: 14px; min-height: 21px; margin-top: 12px; }
     .profile {
       display: none;
-      background: var(--surface-dark-elevated);
+      background: var(--canvas);
+      border: 1px solid var(--hairline);
       border-radius: var(--radius-lg);
       padding: 24px;
     }
@@ -209,21 +210,21 @@
     .avatar, .avatar-placeholder {
       width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0;
     }
-    .avatar { object-fit: cover; background: #333; }
+    .avatar { object-fit: cover; background: var(--surface-soft); }
     .avatar-placeholder {
-      display: grid; place-items: center; background: #333; color: var(--on-dark);
+      display: grid; place-items: center; background: var(--surface-soft); color: var(--ink);
       font-weight: 600;
     }
-    .name { font-size: 18px; font-weight: 500; color: var(--on-dark); }
-    .username { font-size: 14px; color: var(--on-dark-soft); }
+    .name { font-size: 18px; font-weight: 500; color: var(--ink); }
+    .username { font-size: 14px; color: var(--muted); }
     dl { margin: 0; display: grid; grid-template-columns: 120px 1fr; gap: 10px 16px; font-size: 14px; }
-    dt { color: var(--on-dark-soft); }
-    dd { margin: 0; color: var(--on-dark); word-break: break-word; }
+    dt { color: var(--muted); }
+    dd { margin: 0; color: var(--ink); word-break: break-word; }
     .logout {
       margin-top: 20px;
       background: transparent;
-      color: var(--on-dark);
-      border: 1px solid rgba(250,249,245,0.2);
+      color: var(--error);
+      border: 1px solid rgba(198,69,69,0.25);
     }
     .info-grid {
       display: grid;
