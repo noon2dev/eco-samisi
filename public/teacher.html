@@ -131,7 +131,7 @@
       document.getElementById('menu-name').textContent=full;
       document.getElementById('menu-username').textContent=user.username ? '@'+user.username : 'ID '+user.telegramId;
       document.getElementById('menu-admin').classList.toggle('hidden', !user.isAdmin);
-      document.getElementById('menu-teacher').classList.toggle('hidden', !user.isTeacher);
+      document.getElementById('menu-teacher').classList.toggle('hidden', !(user.isTeacher || user.isAdmin));
       menu.classList.add('visible');
     }
     async function api(path, options={}) {
