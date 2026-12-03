@@ -37,6 +37,16 @@
     .result { background:var(--surface-card); border-radius:var(--radius-lg); padding:28px; margin-bottom:24px; }
     .score { font-family:"Cormorant Garamond",Garamond,serif; font-size:40px; font-weight:500; margin:0 0 8px; }
     .hidden { display:none !important; }
+    body { -webkit-user-select: none; user-select: none; }
+    input, textarea { -webkit-user-select: auto; user-select: auto; }
+    @media print { body { display: none !important; } }
+    .shield-overlay {
+      position: fixed; inset: 0; background: var(--canvas); color: var(--ink); display: none;
+      align-items: center; justify-content: center; text-align: center; padding: 24px; z-index: 100;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shield-overlay.visible { display: flex; }
+    .shield-overlay p { margin: 0; font-size: 16px; color: var(--muted); }
     .camera-wrap {
       position: fixed; top: 16px; right: 16px; width: 220px; height: 220px; border-radius: 50%;
       overflow: hidden; border: 1px solid var(--hairline); background: var(--surface-card);
@@ -56,6 +66,7 @@
     <video id="camera-video" autoplay playsinline muted></video>
     <div class="camera-status" id="camera-status">Camera off</div>
   </div>
+  <div class="shield-overlay" id="shield-overlay"><p>Return to the test to continue.</p></div>
   <div class="page">
     <nav class="nav"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Eco SamISI</a></nav>
     <p class="eyebrow">Test</p>
@@ -144,6 +155,30 @@
         result.scrollIntoView({behavior:'smooth'});
       } catch (e) { err.textContent = e.message; }
     });
+    function setupProtection() {
+      const shield = document.getElementById('shield-overlay');
+      const showShield = () => shield.classList.add('visible');
+      const hideShield = () => { if (document.visibilityState === 'visible') shield.classList.remove('visible'); };
+
+      document.addEventListener('contextmenu', (e) => e.preventDefault());
+      document.addEventListener('copy', (e) => e.preventDefault());
+      document.addEventListener('cut', (e) => e.preventDefault());
+      document.addEventListener('dragstart', (e) => e.preventDefault());
+      document.addEventListener('keydown', (e) => {
+        const key = e.key.toLower();
+        const ctrl = e.ctrlKey || e.metaKey;
+        if (key === 'printscreen') { e.preventDefault(); showShield(); setTimeout(hideShield, 1200); }
+        if (ctrl && ['s','p','u','c'].includes(key)) e.preventDefault();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') showShield();
+        else hideShield();
+      });
+      window.addEventListener('blur', () => showShield());
+      window.addEventListener('focus', hideShield);
+    }
+
+    setupProtection();
     init();
   </script>
 </body>
