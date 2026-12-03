@@ -44,6 +44,18 @@
 
     <section id="admin-content" class="hidden">
       <div class="card">
+        <h2>Bot token</h2>
+        <p>Set the Telegram bot token used to verify logins. The token value is never shown back after saving.</p>
+        <p id="bot-token-status" class="muted">Loading...</p>
+        <div class="row" style="margin-top:12px;">
+          <label for="bot-token" class="muted">BOT_TOKEN</label>
+          <input id="bot-token" type="password" placeholder="Paste bot token">
+          <button class="primary" id="save-bot-token" type="button">Save token</button>
+        </div>
+        <div id="bot-token-error" class="error" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
         <h2>Admin IDs</h2>
         <p>Users with these Telegram IDs can access this page.</p>
         <div id="admin-ids"></div>
@@ -73,6 +85,7 @@
     let currentUser = null;
 
     function setError(msg) { document.getElementById('admin-id-error').textContent = msg || ''; }
+    function setBotTokenError(msg) { document.getElementById('bot-token-error').textContent = msg || ''; }
     function formatDate(value) {
       if (!value) return '—';
       const date = new Date(value);
@@ -150,13 +163,26 @@
       });
     }
 
+    function renderSettings(settings) {
+      const status = document.getElementById('bot-token-status');
+      if (!settings.botTokenConfigured) {
+        status.textContent = 'BOT_TOKEN is not configured.';
+        return;
+      }
+      status.textContent = settings.botTokenSource === 'env'
+        ? 'BOT_TOKEN is configured from environment variables.'
+        : 'BOT_TOKEN is configured in the database.';
+    }
+
     async function loadAdminData() {
-      const [usersData, adminsData] = await Promise.all([
+      const [usersData, adminsData, settingsData] = await Promise.all([
         api('/api/admin/users'),
         api('/api/admin/admins'),
+        api('/api/admin/settings'),
       ]);
       renderUsers(usersData.users || []);
       renderAdminIds(adminsData.admins || []);
+      renderSettings(settingsData || {});
     }
 
     async function init() {
@@ -204,6 +230,23 @@
         await loadAdminData();
       } catch (error) {
         setError(error.message);
+      }
+    });
+
+    document.getElementById('save-bot-token').addEventListener('click', async () => {
+      const input = document.getElementById('bot-token');
+      const token = input.value.trim();
+      if (!token) {
+        setBotTokenError('Paste a BOT_TOKEN value.');
+        return;
+      }
+      try {
+        setBotTokenError('');
+        await api('/api/admin/settings/bot-token', { method: 'POST', body: JSON.stringify({ token }) });
+        input.value = '';
+        await loadAdminData();
+      } catch (error) {
+        setBotTokenError(error.message);
       }
     });
 

@@ -14,4 +14,8 @@ export default defineSchema({
   admins: defineTable({
     telegramId: v.string(),
   }).index("by_telegramId", ["telegramId"]),
+  settings: defineTable({
+    key: v.string(),
+    value: v.string(),
+  }).index("by_key", ["key"]),
 });

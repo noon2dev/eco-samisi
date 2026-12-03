@@ -12,7 +12,6 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
-const botToken = process.env.BOT_TOKEN || "";
 const botUsername = process.env.BOT_USERNAME || "Econometrics_SamISI_bot";
 const sessionSecret = process.env.SESSION_SECRET || "dev-insecure-session-secret";
 const convexUrl = process.env.CONVEX_URL || "";
@@ -20,6 +19,23 @@ const defaultAdminIds = String(process.env.ADMIN_IDS || "8724948884")
   .split(",")
   .map((id) => id.trim())
   .filter((id) => /^\d+$/.test(id));
+
+let botTokenCache = { value: "", expiresAt: 0 };
+
+async function getBotToken() {
+  const envToken = String(process.env.BOT_TOKEN || "").trim();
+  if (envToken) return envToken;
+  if (!convex) return "";
+  if (botTokenCache.expiresAt > Date.now()) return botTokenCache.value;
+  try {
+    const setting = await convex.query(api.settings.get, { key: "BOT_TOKEN" });
+    const value = String(setting?.value || "").trim();
+    botTokenCache = { value, expiresAt: Date.now() + 30_000 };
+    return value;
+  } catch {
+    return "";
+  }
+}
 
 const convex = convexUrl ? new ConvexHttpClient(convexUrl) : null;
 const api = anyApi;
@@ -51,8 +67,8 @@ function normalizeTelegramId(id) {
   return /^\d+$/.test(value) ? value : "";
 }
 
-function verifyTelegramAuth(data) {
-  if (!botToken) {
+function verifyTelegramAuth(data, token) {
+  if (!token) {
     return { ok: false, error: "BOT_TOKEN is not configured" };
   }
   if (!data || typeof data !== "object") {
@@ -79,7 +95,7 @@ function verifyTelegramAuth(data) {
     .map((key) => `${key}=${data[key]}`)
     .join("\n");
 
-  const secret = crypto.createHash("sha256").update(botToken).digest();
+  const secret = crypto.createHash("sha256").update(token).digest();
   const computed = crypto.createHmac("sha256", secret).update(checkString).digest("hex");
   const hashBuf = Buffer.from(hash, "hex");
   const computedBuf = Buffer.from(computed, "hex");
@@ -105,8 +121,8 @@ function verifyTelegramAuth(data) {
   };
 }
 
-function verifyWebAppInitData(initData) {
-  if (!botToken) {
+function verifyWebAppInitData(initData, token) {
+  if (!token) {
     return { ok: false, error: "BOT_TOKEN is not configured" };
   }
   if (typeof initData !== "string" || !initData.trim()) {
@@ -134,7 +150,7 @@ function verifyWebAppInitData(initData) {
     .map(([key, value]) => `${key}=${value}`)
     .join("\n");
 
-  const secret = crypto.createHmac("sha256", "WebAppData").update(botToken).digest();
+  const secret = crypto.createHmac("sha256", "WebAppData").update(token).digest();
   const computed = crypto.createHmac("sha256", secret).update(checkString).digest("hex");
   const hashBuf = Buffer.from(hash, "hex");
   const computedBuf = Buffer.from(computed, "hex");
@@ -206,7 +222,8 @@ app.get("/api/config", (_req, res) => {
 
 app.post("/api/auth/telegram", async (req, res) => {
   if (!requireConvex(res)) return;
-  const result = verifyTelegramAuth(req.body);
+  const token = await getBotToken();
+  const result = verifyTelegramAuth(req.body, token);
   if (!result.ok) {
     res.status(401).json({ error: result.error });
     return;
@@ -225,7 +242,8 @@ app.post("/api/auth/telegram", async (req, res) => {
 
 app.post("/api/auth/webapp", async (req, res) => {
   if (!requireConvex(res)) return;
-  const result = verifyWebAppInitData(req.body?.initData);
+  const token = await getBotToken();
+  const result = verifyWebAppInitData(req.body?.initData, token);
   if (!result.ok) {
     res.status(401).json({ error: result.error });
     return;
@@ -309,6 +327,35 @@ app.delete("/api/admin/admins/:telegramId", requireAdmin, async (req, res) => {
     res.json({ admins });
   } catch (error) {
     res.status(400).json({ error: error instanceof Error ? error.message : "Failed to remove admin" });
+  }
+});
+
+app.get("/api/admin/settings", requireAdmin, async (_req, res) => {
+  try {
+    const envToken = String(process.env.BOT_TOKEN || "").trim();
+    const dbSetting = await convex.query(api.settings.get, { key: "BOT_TOKEN" });
+    const dbToken = String(dbSetting?.value || "").trim();
+    res.json({
+      botTokenConfigured: !!(envToken || dbToken),
+      botTokenSource: envToken ? "env" : dbToken ? "database" : "none",
+    });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Failed to load settings" });
+  }
+});
+
+app.post("/api/admin/settings/bot-token", requireAdmin, async (req, res) => {
+  try {
+    const token = String(req.body?.token || "").trim();
+    if (!token) {
+      res.status(400).json({ error: "BOT_TOKEN is required" });
+      return;
+    }
+    await convex.mutation(api.settings.set, { key: "BOT_TOKEN", value: token });
+    botTokenCache = { value: token, expiresAt: Date.now() + 30_000 };
+    res.json({ ok: true, botTokenConfigured: true, botTokenSource: process.env.BOT_TOKEN ? "env" : "database" });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Failed to save BOT_TOKEN" });
   }
 });
 
