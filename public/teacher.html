@@ -49,6 +49,7 @@
     button.primary { background:var(--primary); border-color:var(--primary); color:var(--on-primary); } button.primary:active { background:var(--primary-active); }
     button.danger { color:var(--error); border-color:rgba(198,69,69,.25); background:transparent; }
     .small-btn { height:32px; padding:0 12px; font-size:13px; }
+    .room-code-box { display:inline-flex; align-items:center; height:32px; padding:0 12px; border-radius:6px; border:1px solid var(--hairline); background:var(--surface-soft); font-size:13px; font-weight:600; letter-spacing:1px; color:var(--ink); }
     .test-list { display:grid; gap:16px; }
     .test-item { background:var(--canvas); border:1px solid var(--hairline); border-radius:var(--radius-lg); padding:20px; }
     .test-item h3 { font-family:"Cormorant Garamond",Garamond,serif; font-size:24px; font-weight:500; margin:0 0 4px; }
@@ -155,13 +156,10 @@
         meta.textContent = `${(test.questions||[]).length} question(s)${roomLabel} · Updated ${new Date(test.updatedAt||test.createdAt).toLocaleString()}`;
         const desc = document.createElement('p'); desc.className = 'muted'; desc.style.marginBottom = '12px'; desc.textContent = test.description || 'No description.';
         const row = document.createElement('div'); row.className = 'row';
-        const copy = document.createElement('button'); copy.type='button'; copy.className='small-btn'; copy.textContent='Copy link';
-        copy.addEventListener('click', async () => {
-          const code = test.roomId || test._id;
-          const link = `${location.origin}/test.html?room=${encodeURIComponent(code)}`;
-          try { await navigator.clipboard.writeText(link); copy.textContent = 'Copied!'; setTimeout(()=>copy.textContent='Copy link', 1500); }
-          catch { prompt('Copy this link:', link); }
-        });
+        const roomBox = document.createElement('div');
+        roomBox.className = 'room-code-box';
+        roomBox.textContent = test.roomId || '—';
+        roomBox.title = 'Room code';
         const edit = document.createElement('button'); edit.type='button'; edit.className='small-btn'; edit.textContent='Edit';
         edit.addEventListener('click', () => openEditor(test));
         const del = document.createElement('button'); del.type='button'; del.className='small-btn danger'; del.textContent='Delete';
@@ -170,7 +168,7 @@
           try { await api('/api/teacher/tests/' + encodeURIComponent(test._id), { method:'DELETE' }); await loadTests(); if (editingId===test._id) closeEditor(); }
           catch(e){ alert(e.message); }
         });
-        row.append(copy, edit, del);
+        row.append(roomBox, edit, del);
         item.append(title, meta, desc, row);
         list.appendChild(item);
       });

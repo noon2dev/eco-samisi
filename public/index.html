@@ -226,6 +226,15 @@
       color: var(--error);
       border: 1px solid rgba(198,69,69,0.25);
     }
+    .room-join { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--hairline); }
+    .room-label { display: block; font-size: 14px; font-weight: 500; color: var(--ink); margin-bottom: 8px; }
+    .room-row { display: flex; gap: 12px; }
+    .room-row input {
+      flex: 1; height: 40px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid var(--hairline);
+      background: var(--canvas); color: var(--ink); font: inherit; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .room-row input:focus { outline: none; border-color: var(--primary); }
+    @media (max-width: 720px) { .room-row { flex-direction: column; } }
     .info-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -295,6 +304,14 @@
             <dt>Last name</dt><dd id="profile-last"></dd>
             <dt>Auth date</dt><dd id="profile-auth-date"></dd>
           </dl>
+          <div id="room-join" class="room-join hidden">
+            <label for="room-code-input" class="room-label">Enter room code</label>
+            <div class="room-row">
+              <input id="room-code-input" type="text" placeholder="e.g. ABC123" maxlength="12" autocomplete="off">
+              <button id="join-room-btn" type="button" class="button button-primary">Join</button>
+            </div>
+            <div id="room-error" class="error" aria-live="polite"></div>
+          </div>
           <button id="logout" type="button" class="button logout">Log out</button>
         </section>
       </div>
@@ -392,6 +409,8 @@
       document.getElementById('profile-auth-date').textContent = authDate && !Number.isNaN(authDate.getTime())
         ? authDate.toLocaleString()
         : '—';
+      document.getElementById('room-join').classList.toggle('hidden', !!(user.isAdmin || user.isTeacher));
+      document.getElementById('room-error').textContent = '';
       profile.classList.add('visible');
     }
 
@@ -473,6 +492,18 @@
 
     document.getElementById('logout').addEventListener('click', logout);
     document.getElementById('menu-logout').addEventListener('click', logout);
+    function joinRoom() {
+      const input = document.getElementById('room-code-input');
+      const code = input.value.trim().toUpperCase();
+      const err = document.getElementById('room-error');
+      err.textContent = '';
+      if (!code) { err.textContent = 'Enter a room code.'; return; }
+      window.location.href = '/test.html?room=' + encodeURIComponent(code);
+    }
+    document.getElementById('join-room-btn').addEventListener('click', joinRoom);
+    document.getElementById('room-code-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); joinRoom(); }
+    });
     document.getElementById('avatar-btn').addEventListener('click', (e) => {
       e.stopPropagation();
       toggleAccountMenu();
