@@ -72,7 +72,7 @@
     h1 { margin: 0 0 16px; font-family: "Cormorant Garamond", Garamond, "Times New Roman", serif; font-size: clamp(40px, 5vw, 56px); font-weight: 500; line-height: 1.1; letter-spacing: -1px; }
     .lead { margin: 0; color: var(--body); font-size: 18px; max-width: 720px; }
     .grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
-    .card { background: var(--surface-card); border-radius: var(--radius-lg); padding: 32px; min-width: 0; overflow-x: auto; }
+    .card { background: var(--surface-card); border-radius: var(--radius-lg); padding: 32px; min-width: 0; }
     .card-dark { background: var(--surface-dark); color: var(--on-dark); }
     .card-dark p, .card-dark .muted { color: var(--on-dark-soft); }
     h2 { margin: 0 0 12px; font-family: "Cormorant Garamond", Garamond, "Times New Roman", serif; font-size: 32px; font-weight: 500; line-height: 1.15; letter-spacing: -0.5px; }
@@ -107,8 +107,25 @@
     .pill { display: inline-block; padding: 4px 12px; border-radius: var(--radius-pill); background: rgba(204,120,92,0.12); color: var(--primary); font-size: 12px; font-weight: 500; }
     .admin-id { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-pill); margin: 0 8px 8px 0; font-size: 14px; background: var(--canvas); }
     .admin-id button { height: 30px; padding: 0 12px; font-size: 12px; }
-    .table-wrap { overflow-x: auto; }
-    @media (max-width: 720px) { input { min-width: 0; width: 100%; } .row { align-items: stretch; } }
+    .table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+    @media (max-width: 720px) {
+      .page { padding: 24px 16px 64px; }
+      .card { padding: 20px; }
+      input { min-width: 0; width: 100%; }
+      .row { align-items: stretch; flex-direction: column; }
+      .row > * { width: 100%; }
+      .table-wrap { overflow-x: visible; }
+      table, thead, tbody, tr, td, th { display: block; width: 100%; }
+      thead { display: none; }
+      tr { padding: 14px 0; border-bottom: 1px solid var(--hairline); }
+      td { padding: 4px 0; border: 0; font-size: 14px; white-space: normal; word-break: break-word; }
+      td::before { display: block; font-size: 12px; color: var(--muted); font-weight: 500; margin-bottom: 2px; }
+      td:nth-child(1)::before { content: "Name"; }
+      td:nth-child(2)::before { content: "Username"; }
+      td:nth-child(3)::before { content: "Telegram ID"; }
+      td:nth-child(4)::before { content: "Last seen"; }
+      td:nth-child(5)::before { content: "Role"; }
+    }
   </style>
 </head>
 <body>
