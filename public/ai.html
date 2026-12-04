@@ -229,8 +229,9 @@
           signal: abortController.signal,
         });
         if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          throw new Error(data.error || 'Chat failed');
+          const data = await res.json().catch(() => null);
+          const msg = data?.error || data?.message || `Chat failed (${res.status})`;
+          throw new Error(msg);
         }
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
