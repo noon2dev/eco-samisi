@@ -904,6 +904,22 @@ app.post("/api/ai/chat", requireLogin, async (req, res) => {
           usedModel = result.model;
           usage = result.usage;
           full = result.content || full;
+          if (!String(full).trim()) {
+            lastErr = new Error(`Empty response from ${provider}/${model}`);
+            if (modelsToTry.length === 1) {
+              try {
+                const discovered = await fetchProviderModels(provider, apiKey);
+                const candidates = discovered.filter((m) => m.id && !modelsToTry.includes(m.id)).map((m) => m.id).slice(0, 3);
+                modelsToTry.push(...candidates);
+              } catch {}
+            }
+            if (modelsToTry.indexOf(model) < modelsToTry.length - 1) {
+              res.write(`data: ${JSON.stringify({ type: "status", message: `Empty response, trying alternative model...` })}\n\n`);
+              full = "";
+              continue;
+            }
+            break;
+          }
           lastErr = null;
           break;
         } catch (err) {
