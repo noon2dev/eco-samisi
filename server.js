@@ -885,33 +885,55 @@ app.post("/api/ai/chat", requireLogin, async (req, res) => {
     for (const provider of providers) {
       const apiKey = config.keys[provider];
       if (!apiKey) continue;
-      const model = resolveAiModel(provider, config.tier);
-      try {
-        const result = await streamAiChat({
-          provider,
-          apiKey,
-          model,
-          messages,
-          onToken: (token) => {
-            full += token;
-            res.write(`data: ${JSON.stringify({ type: "token", token })}\n\n`);
-          },
-        });
-        usedProvider = result.provider;
-        usedModel = result.model;
-        usage = result.usage;
-        full = result.content || full;
-        lastErr = null;
-        break;
-      } catch (err) {
-        lastErr = err;
-        const hasNext = provider !== providers[providers.length - 1];
-        if (hasNext) {
-          res.write(`data: ${JSON.stringify({ type: "status", message: `${provider} failed, trying fallback...` })}\n\n`);
-          full = "";
-          continue;
+      const modelsToTry = [config.model];
+      // Try primary model first, then discover fallbacks on 404
+      for (let i = 0; i < modelsToTry.length; i++) {
+        const model = modelsToTry[i];
+        try {
+          const result = await streamAiChat({
+            provider,
+            apiKey,
+            model,
+            messages,
+            onToken: (token) => {
+              full += token;
+              res.write(`data: ${JSON.stringify({ type: "token", token })}\n\n`);
+            },
+          });
+          usedProvider = result.provider;
+          usedModel = result.model;
+          usage = result.usage;
+          full = result.content || full;
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          const is404 = err?.status === 404;
+          if (is404 && modelsToTry.length === 1) {
+            // discover models from provider
+            try {
+              const discovered = await fetchProviderModels(provider, apiKey);
+              const candidates = discovered.filter((m) => m.id && !modelsToTry.includes(m.id)).map((m) => m.id).slice(0, 3);
+              modelsToTry.push(...candidates);
+              res.write(`data: ${JSON.stringify({ type: "status", message: `Trying alternative ${provider} model...` })}\n\n`);
+              full = "";
+              continue;
+            } catch {}
+          }
+          if (is404 && modelsToTry.indexOf(model) < modelsToTry.length - 1) {
+            full = "";
+            continue;
+          }
+          break;
         }
-        break;
+      }
+      if (!lastErr) break;
+      const hasNext = provider !== providers[providers.length - 1];
+      if (hasNext) {
+        res.write(`data: ${JSON.stringify({ type: "status", message: `${provider} failed, trying fallback provider...` })}\n\n`);
+        full = "";
+        lastErr = null;
+        continue;
       }
     }
 
