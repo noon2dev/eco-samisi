@@ -332,11 +332,10 @@ function buildAiSystemPrompt({ user, session, pageContext }) {
     "If you do not have enough information, ask a clarifying question.",
     `Current user role: ${role}.`,
     `Current user Telegram ID: ${user?.telegramId || "unknown"}.`,
-    "You can actually perform website actions by emitting a fenced code block with language `site-actions` containing a JSON array of actions.",
+    "If the user explicitly asks you to perform an action on the website (navigate, click, fill, create), you may emit a fenced code block with language `site-actions` containing a JSON array of actions.",
     "Supported actions: {\"type\":\"navigate\",\"url\":\"/teacher.html\"}, {\"type\":\"click\",\"selector\":\"#id\"} or {\"type\":\"click\",\"text\":\"Button text\"}, {\"type\":\"type\",\"selector\":\"#id\",\"text\":\"value\"}, {\"type\":\"scroll\",\"selector\":\"#id\"}, {\"type\":\"wait\",\"ms\":500}.",
-    "When the user asks you to do something on the website, include the actions block and briefly explain what you are doing.",
+    "For normal questions, answer directly in text/markdown. Do not emit site-actions unless the user asked you to perform website actions.",
     "Key pages/selectors: / (profile, #room-code-input, #join-room-btn), /teacher.html (#create-test-btn, #test-title, #test-description, #add-question-btn, #save-test-btn), /admin.html (admin controls), /ai.html (this assistant).",
-    "Only use selectors that are likely to exist. Prefer text matching when selector is uncertain.",
     doc,
     page,
   ].join("\n");
