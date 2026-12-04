@@ -884,10 +884,12 @@ app.post("/api/ai/chat", requireLogin, async (req, res) => {
     let usedModel = config.model;
     let usage = null;
     let lastErr = null;
+    let attempted = false;
     const providers = getProviderOrder(config.provider);
     for (const provider of providers) {
       const apiKey = config.keys[provider];
       if (!apiKey) continue;
+      attempted = true;
       const modelsToTry = [config.model];
       // Try primary model first, then discover fallbacks on 404
       for (let i = 0; i < modelsToTry.length; i++) {
@@ -964,7 +966,9 @@ app.post("/api/ai/chat", requireLogin, async (req, res) => {
     }
 
     if (!String(full).trim()) {
-      full = "(No response from model. Check provider/model settings or API key.)";
+      full = attempted
+        ? "(No response from model. The configured provider returned empty responses. Try another provider/model or check your API key/quota.)"
+        : "(No AI provider key configured. Add an OpenRouter or Groq key in the admin panel.)";
       res.write(`data: ${JSON.stringify({ type: "token", token: full })}\n\n`);
     }
 
