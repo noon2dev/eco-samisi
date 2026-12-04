@@ -914,7 +914,7 @@ app.post("/api/ai/chat", requireLogin, async (req, res) => {
             if (modelsToTry.length === 1) {
               try {
                 const discovered = await fetchProviderModels(provider, apiKey);
-                const candidates = discovered.filter((m) => m.id && !modelsToTry.includes(m.id)).map((m) => m.id).slice(0, 3);
+                const candidates = discovered.filter((m) => m.id && !modelsToTry.includes(m.id)).map((m) => m.id).slice(0, 6);
                 modelsToTry.push(...candidates);
               } catch {}
             }
@@ -934,7 +934,7 @@ app.post("/api/ai/chat", requireLogin, async (req, res) => {
             // discover models from provider
             try {
               const discovered = await fetchProviderModels(provider, apiKey);
-              const candidates = discovered.filter((m) => m.id && !modelsToTry.includes(m.id)).map((m) => m.id).slice(0, 3);
+              const candidates = discovered.filter((m) => m.id && !modelsToTry.includes(m.id)).map((m) => m.id).slice(0, 6);
               modelsToTry.push(...candidates);
               res.write(`data: ${JSON.stringify({ type: "status", message: `Trying alternative ${provider} model...` })}\n\n`);
               full = "";
