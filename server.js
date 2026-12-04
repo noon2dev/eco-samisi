@@ -944,11 +944,16 @@ app.post("/api/ai/chat", requireLogin, async (req, res) => {
       return;
     }
 
+    if (!String(full).trim()) {
+      full = "(No response from model. Check provider/model settings or API key.)";
+      res.write(`data: ${JSON.stringify({ type: "token", token: full })}\n\n`);
+    }
+
     await convex.mutation(api.ai.appendMessage, {
       sessionId: session._id,
       telegramId,
       role: "assistant",
-      content: full || "(No response)",
+      content: full,
       model: usedModel,
       provider: usedProvider,
     });
