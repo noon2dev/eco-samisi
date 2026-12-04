@@ -226,15 +226,60 @@
       color: var(--error);
       border: 1px solid rgba(198,69,69,0.25);
     }
-    .room-join { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--hairline); }
-    .room-label { display: block; font-size: 14px; font-weight: 500; color: var(--ink); margin-bottom: 8px; }
-    .room-row { display: flex; gap: 12px; }
-    .room-row input {
-      flex: 1; height: 40px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid var(--hairline);
-      background: var(--canvas); color: var(--ink); font: inherit; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;
+    .room-join {
+      margin-top: 28px;
+      padding: 20px;
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius-lg);
     }
-    .room-row input:focus { outline: none; border-color: var(--primary); }
-    @media (max-width: 720px) { .room-row { flex-direction: column; } }
+    .room-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .room-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .room-row input {
+      flex: 1;
+      height: 48px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--hairline);
+      background: var(--canvas);
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .room-row input::placeholder {
+      color: #9a9890;
+      letter-spacing: 0.5px;
+      text-transform: none;
+      font-weight: 400;
+    }
+    .room-row input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(204,120,92,0.12);
+    }
+    .room-row .button { height: 48px; padding: 0 24px; white-space: nowrap; }
+    .room-join .error { min-height: 0; margin-top: 0; font-size: 13px; }
+    .room-join .error:not(:empty) { margin-top: 10px; }
+    @media (max-width: 720px) {
+      .room-row { flex-direction: column; }
+      .room-row .button { width: 100%; }
+    }
     .info-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -305,9 +350,9 @@
             <dt>Auth date</dt><dd id="profile-auth-date"></dd>
           </dl>
           <div id="room-join" class="room-join hidden">
-            <label for="room-code-input" class="room-label">Enter room code</label>
+            <label for="room-code-input" class="room-label">Join a test</label>
             <div class="room-row">
-              <input id="room-code-input" type="text" placeholder="e.g. ABC123" maxlength="12" autocomplete="off">
+              <input id="room-code-input" type="text" placeholder="Enter room code" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters">
               <button id="join-room-btn" type="button" class="button button-primary">Join</button>
             </div>
             <div id="room-error" class="error" aria-live="polite"></div>

@@ -82,12 +82,12 @@
     .card-dark .error { color: #ffb4a8; }
     .hidden { display: none !important; }
     .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-    input {
+    input, select {
       height: 40px; padding: 0 14px; border-radius: var(--radius-md); border: 1px solid var(--hairline);
       background: var(--canvas); color: var(--ink); font: inherit; font-size: 14px; min-width: 240px;
     }
-    .card-dark input { background: var(--surface-dark-elevated); border-color: rgba(250,249,245,0.12); color: var(--on-dark); }
-    input:focus { outline: none; border-color: var(--primary); }
+    .card-dark input, .card-dark select { background: var(--surface-dark-elevated); border-color: rgba(250,249,245,0.12); color: var(--on-dark); }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
     button, .link-btn {
       height: 40px; padding: 0 20px; border-radius: var(--radius-md); border: 1px solid var(--hairline);
       background: var(--canvas); color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none;
@@ -169,6 +169,33 @@
           <button class="primary" id="save-bot-token" type="button">Save token</button>
         </div>
         <div id="bot-token-error" class="error" aria-live="polite"></div>
+      </div>
+
+      <div class="card card-dark">
+        <h2>AI API</h2>
+        <p>Configure AI providers used by the app. API keys are never shown back after saving.</p>
+        <p id="ai-status" class="muted">Loading...</p>
+        <div class="row" style="margin-top:16px;">
+          <label for="ai-provider" class="muted">Active provider</label>
+          <select id="ai-provider">
+            <option value="openrouter">OpenRouter</option>
+            <option value="groq">Groq</option>
+          </select>
+          <label for="ai-model" class="muted">Model</label>
+          <input id="ai-model" type="text" placeholder="e.g. openai/gpt-4o-mini">
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <label for="ai-openrouter-key" class="muted">OpenRouter API key</label>
+          <input id="ai-openrouter-key" type="password" placeholder="Paste OpenRouter key">
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <label for="ai-groq-key" class="muted">Groq API key</label>
+          <input id="ai-groq-key" type="password" placeholder="Paste Groq key">
+        </div>
+        <div class="row" style="margin-top:16px;">
+          <button class="primary" id="save-ai-settings" type="button">Save AI settings</button>
+        </div>
+        <div id="ai-error" class="error" aria-live="polite"></div>
       </div>
 
       <div class="card">
@@ -261,6 +288,7 @@
     function setError(msg) { document.getElementById('admin-id-error').textContent = msg || ''; }
     function setBotTokenError(msg) { document.getElementById('bot-token-error').textContent = msg || ''; }
     function setTeacherError(msg) { document.getElementById('teacher-id-error').textContent = msg || ''; }
+    function setAiError(msg) { document.getElementById('ai-error').textContent = msg || ''; }
     function formatDate(value) {
       if (!value) return '—';
       const date = new Date(value);
@@ -376,11 +404,28 @@
       const status = document.getElementById('bot-token-status');
       if (!settings.botTokenConfigured) {
         status.textContent = 'BOT_TOKEN is not configured.';
-        return;
+      } else {
+        status.textContent = settings.botTokenSource === 'env'
+          ? 'BOT_TOKEN is configured from environment variables.'
+          : 'BOT_TOKEN is configured in the database.';
       }
-      status.textContent = settings.botTokenSource === 'env'
-        ? 'BOT_TOKEN is configured from environment variables.'
-        : 'BOT_TOKEN is configured in the database.';
+
+      const provider = settings.aiProvider || 'openrouter';
+      const model = settings.aiModel || '';
+      document.getElementById('ai-provider').value = provider === 'groq' ? 'groq' : 'openrouter';
+      document.getElementById('ai-model').value = model;
+
+      const openrouterConfigured = !!settings.openrouterApiKeyConfigured;
+      const groqConfigured = !!settings.groqApiKeyConfigured;
+      const openrouterSource = settings.openrouterApiKeySource === 'env' ? 'env' : 'database';
+      const groqSource = settings.groqApiKeySource === 'env' ? 'env' : 'database';
+      const parts = [
+        `OpenRouter: ${openrouterConfigured ? `configured (${openrouterSource})` : 'not configured'}`,
+        `Groq: ${groqConfigured ? `configured (${groqSource})` : 'not configured'}`,
+      ];
+      if (model) parts.push(`Model: ${model}`);
+      parts.push(`Active: ${provider === 'groq' ? 'Groq' : 'OpenRouter'}`);
+      document.getElementById('ai-status').textContent = parts.join(' · ');
     }
 
     async function loadAdminData() {
@@ -476,6 +521,27 @@
         await loadAdminData();
       } catch (error) {
         setBotTokenError(error.message);
+      }
+    });
+
+    document.getElementById('save-ai-settings').addEventListener('click', async () => {
+      const provider = document.getElementById('ai-provider').value;
+      const model = document.getElementById('ai-model').value.trim();
+      const openrouterInput = document.getElementById('ai-openrouter-key');
+      const groqInput = document.getElementById('ai-groq-key');
+      const openrouterApiKey = openrouterInput.value.trim();
+      const groqApiKey = groqInput.value.trim();
+      try {
+        setAiError('');
+        await api('/api/admin/settings/ai', {
+          method: 'POST',
+          body: JSON.stringify({ provider, model, openrouterApiKey, groqApiKey }),
+        });
+        openrouterInput.value = '';
+        groqInput.value = '';
+        await loadAdminData();
+      } catch (error) {
+        setAiError(error.message);
       }
     });
 
