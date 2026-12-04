@@ -851,6 +851,10 @@ app.post("/api/ai/chat", requireLogin, async (req, res) => {
       res.status(429).json({ error: "Daily AI usage limit reached. Try again later." });
       return;
     }
+    if (!config.keys.openrouter && !config.keys.groq) {
+      res.status(400).json({ error: "No AI API key configured. Add an OpenRouter or Groq key in the admin panel." });
+      return;
+    }
 
     await convex.mutation(api.ai.appendMessage, { sessionId: session._id, telegramId, role: "user", content: instruction });
     const history = await convex.query(api.ai.listMessages, { sessionId: session._id });
