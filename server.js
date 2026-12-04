@@ -262,22 +262,25 @@ async function getSettingValue(key, envName) {
 }
 
 async function getAiRuntimeConfig() {
-  const [providerSetting, tierSetting, openrouterKey, groqKey, sessionDurationSetting, dailyLimitSetting] = await Promise.all([
+  const [providerSetting, tierSetting, openrouterKey, groqKey, sessionDurationSetting, dailyLimitSetting, modelSetting] = await Promise.all([
     getSettingValue("AI_PROVIDER", "AI_PROVIDER"),
     getSettingValue("AI_TIER", "AI_TIER"),
     getSettingValue("AI_OPENROUTER_API_KEY", "OPENROUTER_API_KEY"),
     getSettingValue("AI_GROQ_API_KEY", "GROQ_API_KEY"),
     getSettingValue("AI_SESSION_DURATION_MINUTES", "AI_SESSION_DURATION_MINUTES"),
     getSettingValue("AI_DAILY_LIMIT", "AI_DAILY_LIMIT"),
+    getSettingValue("AI_MODEL", "AI_MODEL"),
   ]);
   const provider = providerSetting.value === "groq" ? "groq" : "openrouter";
   const tier = tierSetting.value === "paid" ? "paid" : "free";
   const sessionDurationMinutes = Math.max(5, Math.min(24 * 60, Number(sessionDurationSetting.value || 360)));
   const dailyLimit = Math.max(1, Math.min(5000, Number(dailyLimitSetting.value || 100)));
+  const modelOverride = String(modelSetting.value || "").trim();
   return {
     provider,
     tier,
-    model: resolveAiModel(provider, tier),
+    model: modelOverride || resolveAiModel(provider, tier),
+    modelOverride,
     keys: {
       openrouter: openrouterKey.value,
       groq: groqKey.value,
@@ -467,19 +470,22 @@ app.get("/api/admin/settings", requireAdmin, async (_req, res) => {
     const envGroqApiKey = String(process.env.GROQ_API_KEY || "").trim();
     const envSessionDuration = String(process.env.AI_SESSION_DURATION_MINUTES || "").trim();
     const envDailyLimit = String(process.env.AI_DAILY_LIMIT || "").trim();
-    const [dbAiProvider, dbAiTier, dbOpenrouterApiKey, dbGroqApiKey, dbSessionDuration, dbDailyLimit] = await Promise.all([
+    const envAiModel = String(process.env.AI_MODEL || "").trim();
+    const [dbAiProvider, dbAiTier, dbOpenrouterApiKey, dbGroqApiKey, dbSessionDuration, dbDailyLimit, dbAiModel] = await Promise.all([
       convex.query(api.settings.get, { key: "AI_PROVIDER" }),
       convex.query(api.settings.get, { key: "AI_TIER" }),
       convex.query(api.settings.get, { key: "AI_OPENROUTER_API_KEY" }),
       convex.query(api.settings.get, { key: "AI_GROQ_API_KEY" }),
       convex.query(api.settings.get, { key: "AI_SESSION_DURATION_MINUTES" }),
       convex.query(api.settings.get, { key: "AI_DAILY_LIMIT" }),
+      convex.query(api.settings.get, { key: "AI_MODEL" }),
     ]);
     const aiProviderRaw = envAiProvider || String(dbAiProvider?.value || "").trim().toLowerCase();
     const aiProvider = aiProviderRaw === "groq" ? "groq" : "openrouter";
     const aiTierRaw = envAiTier || String(dbAiTier?.value || "").trim().toLowerCase();
     const aiTier = aiTierRaw === "paid" ? "paid" : "free";
-    const aiModel = resolveAiModel(aiProvider, aiTier);
+    const modelOverride = envAiModel || String(dbAiModel?.value || "").trim();
+    const aiModel = modelOverride || resolveAiModel(aiProvider, aiTier);
     const openrouterApiKey = envOpenrouterApiKey || String(dbOpenrouterApiKey?.value || "").trim();
     const groqApiKey = envGroqApiKey || String(dbGroqApiKey?.value || "").trim();
     const sessionDurationMinutes = Math.max(5, Math.min(24 * 60, Number(envSessionDuration || dbSessionDuration?.value || 360)));
@@ -491,6 +497,7 @@ app.get("/api/admin/settings", requireAdmin, async (_req, res) => {
       aiProvider,
       aiTier,
       aiModel,
+      modelOverride,
       openrouterApiKeyConfigured: !!openrouterApiKey,
       openrouterApiKeySource: envOpenrouterApiKey ? "env" : String(dbOpenrouterApiKey?.value || "").trim() ? "database" : "none",
       groqApiKeyConfigured: !!groqApiKey,
@@ -522,6 +529,7 @@ app.post("/api/admin/settings/ai", requireAdmin, async (req, res) => {
   try {
     const provider = String(req.body?.provider || "").trim().toLowerCase();
     const tier = String(req.body?.tier || "").trim().toLowerCase();
+    const model = String(req.body?.model ?? req.body?.modelOverride ?? "").trim();
     const openrouterApiKey = String(req.body?.openrouterApiKey || "").trim();
     const groqApiKey = String(req.body?.groqApiKey || "").trim();
     const allowedProviders = new Set(["openrouter", "groq"]);
@@ -538,6 +546,7 @@ app.post("/api/admin/settings/ai", requireAdmin, async (req, res) => {
     const mutations = [
       convex.mutation(api.settings.set, { key: "AI_PROVIDER", value: provider }),
       convex.mutation(api.settings.set, { key: "AI_TIER", value: tier }),
+      convex.mutation(api.settings.set, { key: "AI_MODEL", value: model }),
     ];
     if (openrouterApiKey) mutations.push(convex.mutation(api.settings.set, { key: "AI_OPENROUTER_API_KEY", value: openrouterApiKey }));
     if (groqApiKey) mutations.push(convex.mutation(api.settings.set, { key: "AI_GROQ_API_KEY", value: groqApiKey }));
