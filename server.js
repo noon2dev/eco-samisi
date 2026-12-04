@@ -359,6 +359,23 @@ app.delete("/api/admin/admins/:telegramId", requireAdmin, async (req, res) => {
   }
 });
 
+const AI_MODELS = {
+  openrouter: {
+    free: "meta-llama/llama-3.1-8b-instruct:free",
+    paid: "openai/gpt-4o-mini",
+  },
+  groq: {
+    free: "llama-3.1-8b-instant",
+    paid: "llama-3.3-70b-versatile",
+  },
+};
+
+function resolveAiModel(provider, tier) {
+  const p = AI_MODELS[provider] ? provider : "openrouter";
+  const t = tier === "paid" ? "paid" : "free";
+  return AI_MODELS[p][t];
+}
+
 app.get("/api/admin/settings", requireAdmin, async (_req, res) => {
   try {
     const envToken = String(process.env.BOT_TOKEN || "").trim();
@@ -366,17 +383,20 @@ app.get("/api/admin/settings", requireAdmin, async (_req, res) => {
     const dbToken = String(dbSetting?.value || "").trim();
 
     const envAiProvider = String(process.env.AI_PROVIDER || "").trim();
-    const envAiModel = String(process.env.AI_MODEL || "").trim();
+    const envAiTier = String(process.env.AI_TIER || "").trim().toLowerCase();
     const envOpenrouterApiKey = String(process.env.OPENROUTER_API_KEY || "").trim();
     const envGroqApiKey = String(process.env.GROQ_API_KEY || "").trim();
-    const [dbAiProvider, dbAiModel, dbOpenrouterApiKey, dbGroqApiKey] = await Promise.all([
+    const [dbAiProvider, dbAiTier, dbOpenrouterApiKey, dbGroqApiKey] = await Promise.all([
       convex.query(api.settings.get, { key: "AI_PROVIDER" }),
-      convex.query(api.settings.get, { key: "AI_MODEL" }),
+      convex.query(api.settings.get, { key: "AI_TIER" }),
       convex.query(api.settings.get, { key: "AI_OPENROUTER_API_KEY" }),
       convex.query(api.settings.get, { key: "AI_GROQ_API_KEY" }),
     ]);
-    const aiProvider = envAiProvider || String(dbAiProvider?.value || "").trim();
-    const aiModel = envAiModel || String(dbAiModel?.value || "").trim();
+    const aiProviderRaw = envAiProvider || String(dbAiProvider?.value || "").trim().toLowerCase();
+    const aiProvider = aiProviderRaw === "groq" ? "groq" : "openrouter";
+    const aiTierRaw = envAiTier || String(dbAiTier?.value || "").trim().toLowerCase();
+    const aiTier = aiTierRaw === "paid" ? "paid" : "free";
+    const aiModel = resolveAiModel(aiProvider, aiTier);
     const openrouterApiKey = envOpenrouterApiKey || String(dbOpenrouterApiKey?.value || "").trim();
     const groqApiKey = envGroqApiKey || String(dbGroqApiKey?.value || "").trim();
 
@@ -384,6 +404,7 @@ app.get("/api/admin/settings", requireAdmin, async (_req, res) => {
       botTokenConfigured: !!(envToken || dbToken),
       botTokenSource: envToken ? "env" : dbToken ? "database" : "none",
       aiProvider,
+      aiTier,
       aiModel,
       openrouterApiKeyConfigured: !!openrouterApiKey,
       openrouterApiKeySource: envOpenrouterApiKey ? "env" : String(dbOpenrouterApiKey?.value || "").trim() ? "database" : "none",
@@ -413,18 +434,23 @@ app.post("/api/admin/settings/bot-token", requireAdmin, async (req, res) => {
 app.post("/api/admin/settings/ai", requireAdmin, async (req, res) => {
   try {
     const provider = String(req.body?.provider || "").trim().toLowerCase();
-    const model = String(req.body?.model || "").trim();
+    const tier = String(req.body?.tier || "").trim().toLowerCase();
     const openrouterApiKey = String(req.body?.openrouterApiKey || "").trim();
     const groqApiKey = String(req.body?.groqApiKey || "").trim();
     const allowedProviders = new Set(["openrouter", "groq"]);
+    const allowedTiers = new Set(["free", "paid"]);
     if (!allowedProviders.has(provider)) {
       res.status(400).json({ error: "Provider must be openrouter or groq" });
+      return;
+    }
+    if (!allowedTiers.has(tier)) {
+      res.status(400).json({ error: "Tier must be free or paid" });
       return;
     }
 
     const mutations = [
       convex.mutation(api.settings.set, { key: "AI_PROVIDER", value: provider }),
-      convex.mutation(api.settings.set, { key: "AI_MODEL", value: model }),
+      convex.mutation(api.settings.set, { key: "AI_TIER", value: tier }),
     ];
     if (openrouterApiKey) mutations.push(convex.mutation(api.settings.set, { key: "AI_OPENROUTER_API_KEY", value: openrouterApiKey }));
     if (groqApiKey) mutations.push(convex.mutation(api.settings.set, { key: "AI_GROQ_API_KEY", value: groqApiKey }));

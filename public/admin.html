@@ -181,8 +181,11 @@
             <option value="openrouter">OpenRouter</option>
             <option value="groq">Groq</option>
           </select>
-          <label for="ai-model" class="muted">Model</label>
-          <input id="ai-model" type="text" placeholder="e.g. openai/gpt-4o-mini">
+          <label for="ai-tier" class="muted">Plan</label>
+          <select id="ai-tier">
+            <option value="free">Free</option>
+            <option value="paid">Paid</option>
+          </select>
         </div>
         <div class="row" style="margin-top:12px;">
           <label for="ai-openrouter-key" class="muted">OpenRouter API key</label>
@@ -411,9 +414,10 @@
       }
 
       const provider = settings.aiProvider || 'openrouter';
+      const tier = settings.aiTier === 'paid' ? 'paid' : 'free';
       const model = settings.aiModel || '';
       document.getElementById('ai-provider').value = provider === 'groq' ? 'groq' : 'openrouter';
-      document.getElementById('ai-model').value = model;
+      document.getElementById('ai-tier').value = tier;
 
       const openrouterConfigured = !!settings.openrouterApiKeyConfigured;
       const groqConfigured = !!settings.groqApiKeyConfigured;
@@ -423,8 +427,9 @@
         `OpenRouter: ${openrouterConfigured ? `configured (${openrouterSource})` : 'not configured'}`,
         `Groq: ${groqConfigured ? `configured (${groqSource})` : 'not configured'}`,
       ];
-      if (model) parts.push(`Model: ${model}`);
       parts.push(`Active: ${provider === 'groq' ? 'Groq' : 'OpenRouter'}`);
+      parts.push(`Plan: ${tier === 'paid' ? 'Paid' : 'Free'}`);
+      if (model) parts.push(`Model: ${model}`);
       document.getElementById('ai-status').textContent = parts.join(' · ');
     }
 
@@ -526,7 +531,7 @@
 
     document.getElementById('save-ai-settings').addEventListener('click', async () => {
       const provider = document.getElementById('ai-provider').value;
-      const model = document.getElementById('ai-model').value.trim();
+      const tier = document.getElementById('ai-tier').value;
       const openrouterInput = document.getElementById('ai-openrouter-key');
       const groqInput = document.getElementById('ai-groq-key');
       const openrouterApiKey = openrouterInput.value.trim();
@@ -535,7 +540,7 @@
         setAiError('');
         await api('/api/admin/settings/ai', {
           method: 'POST',
-          body: JSON.stringify({ provider, model, openrouterApiKey, groqApiKey }),
+          body: JSON.stringify({ provider, tier, openrouterApiKey, groqApiKey }),
         });
         openrouterInput.value = '';
         groqInput.value = '';
