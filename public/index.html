@@ -320,6 +320,7 @@
               <div class="menu-username" id="menu-username"></div>
             </div>
             <a class="menu-item" id="menu-profile" href="#identify" role="menuitem">Profile</a>
+            <a class="menu-item hidden" id="menu-ai" href="/ai.html" role="menuitem">AI Assistant</a>
             <a class="menu-item hidden" id="menu-admin" href="/admin.html" role="menuitem">Admin panel</a>
             <a class="menu-item hidden" id="menu-teacher" href="/teacher.html" role="menuitem">Teacher panel</a>
             <button class="menu-item danger" id="menu-logout" type="button" role="menuitem">Log out</button>
@@ -395,6 +396,7 @@
         btn.innerHTML = '<span>?</span>';
         adminLink.classList.add('hidden');
         document.getElementById('menu-teacher').classList.add('hidden');
+        document.getElementById('menu-ai').classList.add('hidden');
         return;
       }
 
@@ -416,6 +418,7 @@
       document.getElementById('menu-username').textContent = user.username ? '@' + user.username : 'ID ' + user.telegramId;
       adminLink.classList.toggle('hidden', !user.isAdmin);
       document.getElementById('menu-teacher').classList.toggle('hidden', !(user.isTeacher || user.isAdmin));
+      document.getElementById('menu-ai').classList.remove('hidden');
       menu.classList.add('visible');
     }
 

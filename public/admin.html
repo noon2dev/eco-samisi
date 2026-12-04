@@ -143,6 +143,7 @@
               <div class="menu-username" id="menu-username"></div>
             </div>
             <a class="menu-item" id="menu-profile" href="/#identify" role="menuitem">Profile</a>
+            <a class="menu-item hidden" id="menu-ai" href="/ai.html" role="menuitem">AI Assistant</a>
             <a class="menu-item hidden" id="menu-admin" href="/admin.html" role="menuitem">Admin panel</a>
             <a class="menu-item hidden" id="menu-teacher" href="/teacher.html" role="menuitem">Teacher panel</a>
             <button class="menu-item danger" id="menu-logout" type="button" role="menuitem">Log out</button>
@@ -195,6 +196,12 @@
           <label for="ai-groq-key" class="muted">Groq API key</label>
           <input id="ai-groq-key" type="password" placeholder="Paste Groq key">
         </div>
+        <div class="row" style="margin-top:12px;">
+          <label for="ai-session-duration" class="muted">Session duration (min)</label>
+          <input id="ai-session-duration" type="number" min="5" max="1440" placeholder="360">
+          <label for="ai-daily-limit" class="muted">Daily request limit</label>
+          <input id="ai-daily-limit" type="number" min="1" max="5000" placeholder="100">
+        </div>
         <div class="row" style="margin-top:16px;">
           <button class="primary" id="save-ai-settings" type="button">Save AI settings</button>
         </div>
@@ -236,6 +243,30 @@
         </div>
         <p id="no-users" class="muted hidden" style="margin-top:16px;">No users have signed in yet.</p>
       </div>
+
+      <div class="card">
+        <h2>AI usage</h2>
+        <p>Recent AI requests and token consumption.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>User</th><th>Provider</th><th>Model</th><th>Tokens</th></tr></thead>
+            <tbody id="ai-usage-body"></tbody>
+          </table>
+        </div>
+        <p id="no-ai-usage" class="muted hidden" style="margin-top:16px;">No AI usage yet.</p>
+      </div>
+
+      <div class="card">
+        <h2>AI runs</h2>
+        <p>Recent assistant executions and errors.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>User</th><th>Status</th><th>Instruction</th></tr></thead>
+            <tbody id="ai-runs-body"></tbody>
+          </table>
+        </div>
+        <p id="no-ai-runs" class="muted hidden" style="margin-top:16px;">No AI runs yet.</p>
+      </div>
     </section>
   </div>
 
@@ -266,6 +297,7 @@
         btn.innerHTML = '<span>?</span>';
         adminLink.classList.add('hidden');
         document.getElementById('menu-teacher').classList.add('hidden');
+        document.getElementById('menu-ai').classList.add('hidden');
         return;
       }
       const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || 'User';
@@ -285,6 +317,7 @@
       document.getElementById('menu-username').textContent = user.username ? '@' + user.username : 'ID ' + user.telegramId;
       adminLink.classList.toggle('hidden', !user.isAdmin);
       document.getElementById('menu-teacher').classList.toggle('hidden', !(user.isTeacher || user.isAdmin));
+      document.getElementById('menu-ai').classList.remove('hidden');
       menu.classList.add('visible');
     }
 
@@ -418,6 +451,8 @@
       const model = settings.aiModel || '';
       document.getElementById('ai-provider').value = provider === 'groq' ? 'groq' : 'openrouter';
       document.getElementById('ai-tier').value = tier;
+      document.getElementById('ai-session-duration').value = String(settings.sessionDurationMinutes || 360);
+      document.getElementById('ai-daily-limit').value = String(settings.dailyLimit || 100);
 
       const openrouterConfigured = !!settings.openrouterApiKeyConfigured;
       const groqConfigured = !!settings.groqApiKeyConfigured;
@@ -433,17 +468,54 @@
       document.getElementById('ai-status').textContent = parts.join(' · ');
     }
 
+    function renderAiUsage(rows) {
+      const tbody = document.getElementById('ai-usage-body');
+      const empty = document.getElementById('no-ai-usage');
+      tbody.innerHTML = '';
+      empty.classList.toggle('hidden', rows.length > 0);
+      rows.forEach((r) => {
+        const tr = document.createElement('tr');
+        const tds = [
+          formatDate(r.createdAt),
+          r.telegramId || '—',
+          r.provider || '—',
+          r.model || '—',
+          String(r.totalTokens ?? 0),
+        ];
+        tds.forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAiRuns(rows) {
+      const tbody = document.getElementById('ai-runs-body');
+      const empty = document.getElementById('no-ai-runs');
+      tbody.innerHTML = '';
+      empty.classList.toggle('hidden', rows.length > 0);
+      rows.forEach((r) => {
+        const tr = document.createElement('tr');
+        const instruction = String(r.instruction || '').slice(0, 80);
+        const tds = [formatDate(r.createdAt), r.telegramId || '—', r.status || '—', instruction || '—'];
+        tds.forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+        tbody.appendChild(tr);
+      });
+    }
+
     async function loadAdminData() {
-      const [usersData, adminsData, teachersData, settingsData] = await Promise.all([
+      const [usersData, adminsData, teachersData, settingsData, usageData, runsData] = await Promise.all([
         api('/api/admin/users'),
         api('/api/admin/admins'),
         api('/api/admin/teachers'),
         api('/api/admin/settings'),
+        api('/api/admin/ai/usage').catch(() => ({ usage: [] })),
+        api('/api/admin/ai/runs').catch(() => ({ runs: [] })),
       ]);
       renderUsers(usersData.users || []);
       renderAdminIds(adminsData.admins || []);
       renderTeacherIds(teachersData.teachers || []);
       renderSettings(settingsData || {});
+      renderAiUsage(usageData.usage || []);
+      renderAiRuns(runsData.runs || []);
     }
 
     async function init() {
@@ -536,12 +608,20 @@
       const groqInput = document.getElementById('ai-groq-key');
       const openrouterApiKey = openrouterInput.value.trim();
       const groqApiKey = groqInput.value.trim();
+      const sessionDurationMinutes = Number(document.getElementById('ai-session-duration').value || 360);
+      const dailyLimit = Number(document.getElementById('ai-daily-limit').value || 100);
       try {
         setAiError('');
-        await api('/api/admin/settings/ai', {
-          method: 'POST',
-          body: JSON.stringify({ provider, tier, openrouterApiKey, groqApiKey }),
-        });
+        await Promise.all([
+          api('/api/admin/settings/ai', {
+            method: 'POST',
+            body: JSON.stringify({ provider, tier, openrouterApiKey, groqApiKey }),
+          }),
+          api('/api/admin/settings/ai-limits', {
+            method: 'POST',
+            body: JSON.stringify({ sessionDurationMinutes, dailyLimit }),
+          }),
+        ]);
         openrouterInput.value = '';
         groqInput.value = '';
         await loadAdminData();

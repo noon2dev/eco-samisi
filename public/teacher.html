@@ -74,6 +74,7 @@
           <div class="menu-dropdown" id="account-dropdown" role="menu">
             <div class="menu-header"><div class="menu-name" id="menu-name"></div><div class="menu-username" id="menu-username"></div></div>
             <a class="menu-item" href="/#identify" role="menuitem">Profile</a>
+            <a class="menu-item hidden" id="menu-ai" href="/ai.html" role="menuitem">AI Assistant</a>
             <a class="menu-item hidden" id="menu-admin" href="/admin.html" role="menuitem">Admin panel</a>
             <a class="menu-item hidden" id="menu-teacher" href="/teacher.html" role="menuitem">Teacher panel</a>
             <button class="menu-item danger" id="menu-logout" type="button" role="menuitem">Log out</button>
@@ -125,7 +126,8 @@
     function toggleAccountMenu(){ const d=document.getElementById('account-dropdown'); const open=d.classList.toggle('open'); document.getElementById('avatar-btn').setAttribute('aria-expanded', open?'true':'false'); }
     function renderAccountMenu(user){
       const menu=document.getElementById('account-menu'); const btn=document.getElementById('avatar-btn');
-      if(!user){ menu.classList.remove('visible'); return; }
+      const aiLink=document.getElementById('menu-ai');
+      if(!user){ menu.classList.remove('visible'); if(aiLink) aiLink.classList.add('hidden'); return; }
       const full=[user.firstName,user.lastName].filter(Boolean).join(' ')||user.username||'User';
       const initial=(user.firstName||user.username||'?').trim().charAt(0).toUpperCase();
       btn.innerHTML = user.photoUrl ? `<img src="${escapeHtml(user.photoUrl)}" alt="${escapeHtml(full)}">` : `<span>${escapeHtml(initial)}</span>`;
@@ -133,6 +135,7 @@
       document.getElementById('menu-username').textContent=user.username ? '@'+user.username : 'ID '+user.telegramId;
       document.getElementById('menu-admin').classList.toggle('hidden', !user.isAdmin);
       document.getElementById('menu-teacher').classList.toggle('hidden', !(user.isTeacher || user.isAdmin));
+      if (aiLink) aiLink.classList.remove('hidden');
       menu.classList.add('visible');
     }
     async function api(path, options={}) {

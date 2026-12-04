@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Assistant - Eco SamISI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+  <style>
+    :root { --canvas:#faf9f5; --surface-soft:#f5f0e8; --surface-card:#efe9de; --surface-dark:#181715; --ink:#141413; --body:#3d3d3a; --muted:#6c6a64; --hairline:#e6dfd8; --primary:#cc785c; --primary-active:#a9583e; --on-primary:#fff; --error:#c64545; --radius-md:8px; --radius-lg:12px; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { background: var(--canvas); color: var(--ink); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.55; }
+    .page { width: min(100%, 1100px); margin: 0 auto; padding: 24px 24px 24px; min-height: 100%; display: flex; flex-direction: column; }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 500; }
+    .mark { width: 14px; height: 14px; position: relative; flex-shrink: 0; }
+    .mark::before, .mark::after { content: ""; position: absolute; background: var(--ink); left: 50%; top: 50%; transform: translate(-50%, -50%); }
+    .mark::before { width: 2px; height: 14px; } .mark::after { width: 14px; height: 2px; }
+    .nav-right { display: flex; gap: 12px; align-items: center; }
+    .nav-link { color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }
+    .nav-link:hover { color: var(--ink); }
+    .header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
+    h1 { margin: 0; font-family: "Cormorant Garamond", Garamond, serif; font-size: clamp(36px, 4vw, 48px); font-weight: 500; line-height: 1.1; }
+    .sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, .btn { height: 40px; padding: 0 16px; border-radius: var(--radius-md); border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+    button:disabled { opacity: .5; cursor: default; }
+    .layout { display: grid; grid-template-columns: 1fr; gap: 16px; flex: 1; min-height: 0; }
+    .chat-card { background: var(--surface-card); border-radius: var(--radius-lg); padding: 20px; display: flex; flex-direction: column; min-height: 60vh; }
+    .messages { flex: 1; overflow: auto; padding: 8px 4px; display: flex; flex-direction: column; gap: 16px; }
+    .msg { max-width: 100%; }
+    .msg.user { align-self: flex-end; max-width: min(720px, 90%); }
+    .msg.assistant { align-self: flex-start; max-width: min(820px, 100%); }
+    .bubble { padding: 14px 16px; border-radius: 12px; font-size: 15px; line-height: 1.6; white-space: normal; word-wrap: break-word; }
+    .msg.user .bubble { background: var(--surface-dark); color: #faf9f5; }
+    .msg.assistant .bubble { background: var(--canvas); color: var(--ink); border: 1px solid var(--hairline); }
+    .bubble p { margin: 0 0 10px; } .bubble p:last-child { margin-bottom: 0; }
+    .bubble pre { background: #1f1e1b; color: #f5f0e8; padding: 12px; border-radius: 8px; overflow: auto; }
+    .bubble code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+    .bubble :not(pre) > code { background: rgba(20,20,19,.06); padding: 2px 5px; border-radius: 4px; }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .msg.user .meta { text-align: right; }
+    .composer { border-top: 1px solid var(--hairline); padding-top: 16px; margin-top: 8px; }
+    .composer-row { display: flex; gap: 10px; align-items: flex-end; }
+    textarea { flex: 1; min-height: 48px; max-height: 180px; resize: vertical; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); font: inherit; font-size: 15px; line-height: 1.5; }
+    textarea:focus { outline: none; border-color: var(--primary); }
+    .toolbar { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+    .file-label { font-size: 13px; color: var(--muted); }
+    .status { font-size: 13px; color: var(--muted); min-height: 20px; margin-top: 8px; }
+    .error { color: var(--error); }
+    .empty { color: var(--muted); text-align: center; padding: 48px 16px; font-size: 15px; }
+    @media (max-width: 720px) { .page { padding: 16px; } .chat-card { padding: 14px; min-height: 65vh; } .composer-row { flex-direction: column; align-items: stretch; } .actions { width: 100%; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <nav class="nav">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Eco SamISI</a>
+      <div class="nav-right">
+        <a class="nav-link" href="/">Profile</a>
+        <a class="nav-link" href="/admin.html" id="admin-link" style="display:none">Admin</a>
+      </div>
+    </nav>
+    <div class="header">
+      <div>
+        <h1>AI Assistant</h1>
+        <div class="sub" id="session-info">Loading session...</div>
+      </div>
+      <div class="actions">
+        <button id="reset-btn" type="button">New session</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="chat-card">
+        <div class="messages" id="messages"><div class="empty">Start a conversation. This session remembers context until you reset it.</div></div>
+        <div class="composer">
+          <div class="composer-row">
+            <textarea id="input" placeholder="Ask anything about this website, tests, or upload a document..." rows="2"></textarea>
+            <button class="primary" id="send-btn" type="button">Send</button>
+            <button id="stop-btn" type="button" disabled>Stop</button>
+          </div>
+          <div class="toolbar">
+            <input id="file-input" type="file" accept=".pdf,.docx,.txt" style="display:none">
+            <button id="upload-btn" type="button">Upload document</button>
+            <span class="file-label" id="file-label">No document in session</span>
+          </div>
+          <div class="status" id="status"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let currentSession = null;
+    let messages = [];
+    let abortController = null;
+    let currentUser = null;
+
+    function setStatus(text, isError = false) {
+      const el = document.getElementById('status');
+      el.textContent = text || '';
+      el.className = 'status' + (isError ? ' error' : '');
+    }
+
+    function renderMarkdown(text) {
+      const html = marked.parse(String(text || ''), { breaks: true });
+      return DOMPurify.sanitize(html);
+    }
+
+    function scrollMessages() {
+      const el = document.getElementById('messages');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function renderMessages() {
+      const wrap = document.getElementById('messages');
+      wrap.innerHTML = '';
+      if (!messages.length) {
+        wrap.innerHTML = '<div class="empty">Start a conversation. This session remembers context until you reset it.</div>';
+        return;
+      }
+      for (const msg of messages) {
+        const row = document.createElement('div');
+        row.className = 'msg ' + (msg.role === 'user' ? 'user' : 'assistant');
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        if (msg.role === 'user') {
+          bubble.textContent = msg.content || '';
+        } else {
+          bubble.innerHTML = renderMarkdown(msg.content || '');
+        }
+        row.appendChild(bubble);
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        const bits = [];
+        if (msg.provider) bits.push(msg.provider);
+        if (msg.model) bits.push(msg.model);
+        if (msg.role === 'assistant') {
+          const copy = document.createElement('button');
+          copy.type = 'button';
+          copy.textContent = 'Copy';
+          copy.style.height = '28px'; copy.style.padding = '0 10px'; copy.style.fontSize = '12px'; copy.style.marginRight = '8px';
+          copy.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(msg.content || ''); copy.textContent = 'Copied'; setTimeout(() => copy.textContent = 'Copy', 1200); } catch {}
+          });
+          meta.appendChild(copy);
+        }
+        if (bits.length) {
+          const span = document.createElement('span');
+          span.textContent = bits.join(' · ');
+          meta.appendChild(span);
+        }
+        row.appendChild(meta);
+        wrap.appendChild(row);
+      }
+      scrollMessages();
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, { headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }, ...options });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Request failed');
+      }
+      const ct = res.headers.get('content-type') || '';
+      if (ct.includes('application/json')) return res.json();
+      return res.text();
+    }
+
+    async function loadSession() {
+      const data = await api('/api/ai/session');
+      currentSession = data.session;
+      document.getElementById('session-info').textContent = `Single active session · ${data.config.provider} · ${data.config.tier} · ${data.config.model}`;
+      document.getElementById('file-label').textContent = data.session.documentName ? `Document: ${data.session.documentName}` : 'No document in session';
+    }
+
+    async function loadMessages() {
+      const data = await api('/api/ai/messages');
+      messages = data.messages || [];
+      renderMessages();
+    }
+
+    async function resetSession() {
+      if (!confirm('Start a new session? Current session context will be cleared.')) return;
+      await api('/api/ai/session/reset', { method: 'POST' });
+      await loadSession();
+      await loadMessages();
+      setStatus('New session started.');
+    }
+
+    async function uploadDocument(file) {
+      const fd = new FormData();
+      fd.append('file', file);
+      setStatus('Uploading document...');
+      const res = await fetch('/api/ai/upload', { method: 'POST', body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      document.getElementById('file-label').textContent = `Document: ${data.documentName}`;
+      setStatus(`Document loaded (${data.chars} chars).`);
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('input');
+      const text = input.value.trim();
+      if (!text || abortController) return;
+      input.value = '';
+      setStatus('');
+      messages.push({ role: 'user', content: text });
+      const assistantMsg = { role: 'assistant', content: '' };
+      messages.push(assistantMsg);
+      renderMessages();
+
+      const sendBtn = document.getElementById('send-btn');
+      const stopBtn = document.getElementById('stop-btn');
+      sendBtn.disabled = true; stopBtn.disabled = false;
+      abortController = new AbortController();
+
+      try {
+        const res = await fetch('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, pageContext: location.pathname }),
+          signal: abortController.signal,
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || 'Chat failed');
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop() || '';
+          for (const part of parts) {
+            const line = part.split('\n').find(l => l.startsWith('data:'));
+            if (!line) continue;
+            const data = JSON.parse(line.slice(5).trim());
+            if (data.type === 'token') {
+              assistantMsg.content += data.token;
+              renderMessages();
+            } else if (data.type === 'error') {
+              throw new Error(data.error || 'AI error');
+            } else if (data.type === 'done') {
+              assistantMsg.provider = data.provider;
+              assistantMsg.model = data.model;
+            }
+          }
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          setStatus(err.message || 'AI request failed', true);
+          if (!assistantMsg.content) assistantMsg.content = `Error: ${err.message || 'AI request failed'}`;
+        } else {
+          setStatus('Stopped.');
+        }
+      } finally {
+        abortController = null;
+        sendBtn.disabled = false; stopBtn.disabled = true;
+        renderMessages();
+      }
+    }
+
+    document.getElementById('send-btn').addEventListener('click', sendMessage);
+    document.getElementById('stop-btn').addEventListener('click', () => { if (abortController) abortController.abort(); });
+    document.getElementById('reset-btn').addEventListener('click', () => resetSession().catch(e => setStatus(e.message, true)));
+    document.getElementById('upload-btn').addEventListener('click', () => document.getElementById('file-input').click());
+    document.getElementById('file-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      try { await uploadDocument(file); } catch (err) { setStatus(err.message, true); }
+    });
+    document.getElementById('input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+
+    (async () => {
+      try {
+        const me = await api('/api/me');
+        currentUser = me.user;
+        if (!currentUser) { location.href = '/#identify'; return; }
+        if (currentUser.isAdmin) document.getElementById('admin-link').style.display = '';
+        await loadSession();
+        await loadMessages();
+      } catch (err) {
+        setStatus(err.message || 'Failed to load AI assistant', true);
+      }
+    })();
+  </script>
+</body>
+</html>

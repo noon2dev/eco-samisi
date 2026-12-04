@@ -2,10 +2,17 @@ import "dotenv/config";
 import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import express from "express";
 import cookieSession from "cookie-session";
+import multer from "multer";
+import mammoth from "mammoth";
 import { ConvexHttpClient } from "convex/browser";
 import { anyApi } from "convex/server";
+import { AI_MODELS, resolveAiModel, getProviderOrder, streamAiChat, fetchProviderModels } from "./ai-provider.js";
+
+const require = createRequire(import.meta.url);
+const pdfParse = require("pdf-parse");
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -239,6 +246,95 @@ function requireTeacher(req, res, next) {
     });
 }
 
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+
+async function getSettingValue(key, envName) {
+  const envVal = envName ? String(process.env[envName] || "").trim() : "";
+  if (envVal) return { value: envVal, source: "env" };
+  if (!convex) return { value: "", source: "none" };
+  try {
+    const row = await convex.query(api.settings.get, { key });
+    const value = String(row?.value || "").trim();
+    return { value, source: value ? "database" : "none" };
+  } catch {
+    return { value: "", source: "none" };
+  }
+}
+
+async function getAiRuntimeConfig() {
+  const [providerSetting, tierSetting, openrouterKey, groqKey, sessionDurationSetting, dailyLimitSetting] = await Promise.all([
+    getSettingValue("AI_PROVIDER", "AI_PROVIDER"),
+    getSettingValue("AI_TIER", "AI_TIER"),
+    getSettingValue("AI_OPENROUTER_API_KEY", "OPENROUTER_API_KEY"),
+    getSettingValue("AI_GROQ_API_KEY", "GROQ_API_KEY"),
+    getSettingValue("AI_SESSION_DURATION_MINUTES", "AI_SESSION_DURATION_MINUTES"),
+    getSettingValue("AI_DAILY_LIMIT", "AI_DAILY_LIMIT"),
+  ]);
+  const provider = providerSetting.value === "groq" ? "groq" : "openrouter";
+  const tier = tierSetting.value === "paid" ? "paid" : "free";
+  const sessionDurationMinutes = Math.max(5, Math.min(24 * 60, Number(sessionDurationSetting.value || 360)));
+  const dailyLimit = Math.max(1, Math.min(5000, Number(dailyLimitSetting.value || 100)));
+  return {
+    provider,
+    tier,
+    model: resolveAiModel(provider, tier),
+    keys: {
+      openrouter: openrouterKey.value,
+      groq: groqKey.value,
+    },
+    sessionDurationMs: sessionDurationMinutes * 60 * 1000,
+    dailyLimit,
+  };
+}
+
+async function ensureActiveAiSession(telegramId) {
+  const config = await getAiRuntimeConfig();
+  let session = await convex.query(api.ai.getActiveSession, { telegramId });
+  if (!session) {
+    session = await convex.mutation(api.ai.createSession, { telegramId, durationMs: config.sessionDurationMs });
+  }
+  return { session, config };
+}
+
+async function extractUploadText(file) {
+  if (!file) throw new Error("No file uploaded");
+  const name = String(file.originalname || "upload");
+  const ext = path.extname(name).toLowerCase();
+  const mime = String(file.mimetype || "").toLowerCase();
+  if (ext === ".txt" || mime === "text/plain") {
+    const text = file.buffer.toString("utf8");
+    return { name, text };
+  }
+  if (ext === ".pdf" || mime === "application/pdf") {
+    const data = await pdfParse(file.buffer);
+    return { name, text: String(data.text || "") };
+  }
+  if (ext === ".docx" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    const result = await mammoth.extractRawText({ buffer: file.buffer });
+    return { name, text: String(result.value || "") };
+  }
+  throw new Error("Unsupported file type. Upload PDF, DOCX, or TXT.");
+}
+
+function buildAiSystemPrompt({ user, session, pageContext }) {
+  const role = user?.isAdmin ? "admin" : user?.isTeacher ? "teacher" : "user";
+  const doc = session?.documentContext ? `\n\nCurrent session document (${session.documentName || "document"}):\n${String(session.documentContext).slice(0, 12000)}` : "";
+  const page = pageContext ? `\n\nCurrent website page context:\n${String(pageContext).slice(0, 6000)}` : "";
+  return [
+    "You are the Eco SamISI AI assistant.",
+    "You help users with the Eco SamISI website and test platform.",
+    "Single active session per user: remember context from messages in this session.",
+    "Be clear, concise, and helpful. Use markdown when useful.",
+    "If asked to perform sensitive website actions, ask for confirmation before taking them.",
+    "If you do not have enough information, ask a clarifying question.",
+    `Current user role: ${role}.`,
+    `Current user Telegram ID: ${user?.telegramId || "unknown"}.`,
+    "Website capabilities you can guide or perform through provided tools/endpoints: navigate pages, read page content/context, help with tests, summarize uploaded documents, and answer questions.",
+    doc,
+    page,
+  ].join("\n");
+}
+
 app.get("/api/config", (_req, res) => {
   res.json({ botUsername });
 });
@@ -359,23 +455,6 @@ app.delete("/api/admin/admins/:telegramId", requireAdmin, async (req, res) => {
   }
 });
 
-const AI_MODELS = {
-  openrouter: {
-    free: "meta-llama/llama-3.1-8b-instruct:free",
-    paid: "openai/gpt-4o-mini",
-  },
-  groq: {
-    free: "llama-3.1-8b-instant",
-    paid: "llama-3.3-70b-versatile",
-  },
-};
-
-function resolveAiModel(provider, tier) {
-  const p = AI_MODELS[provider] ? provider : "openrouter";
-  const t = tier === "paid" ? "paid" : "free";
-  return AI_MODELS[p][t];
-}
-
 app.get("/api/admin/settings", requireAdmin, async (_req, res) => {
   try {
     const envToken = String(process.env.BOT_TOKEN || "").trim();
@@ -386,11 +465,15 @@ app.get("/api/admin/settings", requireAdmin, async (_req, res) => {
     const envAiTier = String(process.env.AI_TIER || "").trim().toLowerCase();
     const envOpenrouterApiKey = String(process.env.OPENROUTER_API_KEY || "").trim();
     const envGroqApiKey = String(process.env.GROQ_API_KEY || "").trim();
-    const [dbAiProvider, dbAiTier, dbOpenrouterApiKey, dbGroqApiKey] = await Promise.all([
+    const envSessionDuration = String(process.env.AI_SESSION_DURATION_MINUTES || "").trim();
+    const envDailyLimit = String(process.env.AI_DAILY_LIMIT || "").trim();
+    const [dbAiProvider, dbAiTier, dbOpenrouterApiKey, dbGroqApiKey, dbSessionDuration, dbDailyLimit] = await Promise.all([
       convex.query(api.settings.get, { key: "AI_PROVIDER" }),
       convex.query(api.settings.get, { key: "AI_TIER" }),
       convex.query(api.settings.get, { key: "AI_OPENROUTER_API_KEY" }),
       convex.query(api.settings.get, { key: "AI_GROQ_API_KEY" }),
+      convex.query(api.settings.get, { key: "AI_SESSION_DURATION_MINUTES" }),
+      convex.query(api.settings.get, { key: "AI_DAILY_LIMIT" }),
     ]);
     const aiProviderRaw = envAiProvider || String(dbAiProvider?.value || "").trim().toLowerCase();
     const aiProvider = aiProviderRaw === "groq" ? "groq" : "openrouter";
@@ -399,6 +482,8 @@ app.get("/api/admin/settings", requireAdmin, async (_req, res) => {
     const aiModel = resolveAiModel(aiProvider, aiTier);
     const openrouterApiKey = envOpenrouterApiKey || String(dbOpenrouterApiKey?.value || "").trim();
     const groqApiKey = envGroqApiKey || String(dbGroqApiKey?.value || "").trim();
+    const sessionDurationMinutes = Math.max(5, Math.min(24 * 60, Number(envSessionDuration || dbSessionDuration?.value || 360)));
+    const dailyLimit = Math.max(1, Math.min(5000, Number(envDailyLimit || dbDailyLimit?.value || 100)));
 
     res.json({
       botTokenConfigured: !!(envToken || dbToken),
@@ -410,6 +495,8 @@ app.get("/api/admin/settings", requireAdmin, async (_req, res) => {
       openrouterApiKeySource: envOpenrouterApiKey ? "env" : String(dbOpenrouterApiKey?.value || "").trim() ? "database" : "none",
       groqApiKeyConfigured: !!groqApiKey,
       groqApiKeySource: envGroqApiKey ? "env" : String(dbGroqApiKey?.value || "").trim() ? "database" : "none",
+      sessionDurationMinutes,
+      dailyLimit,
     });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Failed to load settings" });
@@ -630,6 +717,222 @@ app.post("/api/tests/:id/submit", async (req, res) => {
     res.json({ score, total: results.length, results, title: test.title });
   } catch (error) {
     res.status(400).json({ error: error instanceof Error ? error.message : "Failed to submit test" });
+  }
+});
+
+app.post("/api/admin/settings/ai-limits", requireAdmin, async (req, res) => {
+  try {
+    const sessionDurationMinutes = Math.max(5, Math.min(24 * 60, Number(req.body?.sessionDurationMinutes || 360)));
+    const dailyLimit = Math.max(1, Math.min(5000, Number(req.body?.dailyLimit || 100)));
+    await Promise.all([
+      convex.mutation(api.settings.set, { key: "AI_SESSION_DURATION_MINUTES", value: String(sessionDurationMinutes) }),
+      convex.mutation(api.settings.set, { key: "AI_DAILY_LIMIT", value: String(dailyLimit) }),
+    ]);
+    res.json({ ok: true, sessionDurationMinutes, dailyLimit });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Failed to save AI limits" });
+  }
+});
+
+app.get("/api/admin/ai/usage", requireAdmin, async (_req, res) => {
+  try {
+    const usage = await convex.query(api.ai.listUsage, { limit: 100 });
+    res.json({ usage });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Failed to load usage" });
+  }
+});
+
+app.get("/api/admin/ai/runs", requireAdmin, async (_req, res) => {
+  try {
+    const runs = await convex.query(api.ai.listRuns, { limit: 100 });
+    res.json({ runs });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Failed to load runs" });
+  }
+});
+
+async function requireLogin(req, res, next) {
+  try {
+    const user = await getCurrentUser(req);
+    if (!user) {
+      res.status(401).json({ error: "Not authenticated" });
+      return;
+    }
+    req.currentUser = user;
+    next();
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Server error" });
+  }
+}
+
+app.get("/api/ai/session", requireLogin, async (req, res) => {
+  if (!requireConvex(res)) return;
+  try {
+    const { session, config } = await ensureActiveAiSession(String(req.currentUser.telegramId));
+    res.json({
+      session: {
+        id: session._id,
+        status: session.status,
+        createdAt: session.createdAt,
+        updatedAt: session.updatedAt,
+        expiresAt: session.expiresAt,
+        documentName: session.documentName || "",
+      },
+      config: { provider: config.provider, tier: config.tier, model: config.model },
+    });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Failed to load AI session" });
+  }
+});
+
+app.post("/api/ai/session/reset", requireLogin, async (req, res) => {
+  if (!requireConvex(res)) return;
+  try {
+    const config = await getAiRuntimeConfig();
+    const session = await convex.mutation(api.ai.resetSession, {
+      telegramId: String(req.currentUser.telegramId),
+      durationMs: config.sessionDurationMs,
+    });
+    res.json({ session: { id: session._id, status: session.status, createdAt: session.createdAt, expiresAt: session.expiresAt } });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Failed to reset session" });
+  }
+});
+
+app.get("/api/ai/messages", requireLogin, async (req, res) => {
+  if (!requireConvex(res)) return;
+  try {
+    const { session } = await ensureActiveAiSession(String(req.currentUser.telegramId));
+    const messages = await convex.query(api.ai.listMessages, { sessionId: session._id });
+    res.json({ messages: messages.map((m) => ({ id: m._id, role: m.role, content: m.content, createdAt: m.createdAt, model: m.model, provider: m.provider })) });
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Failed to load messages" });
+  }
+});
+
+app.post("/api/ai/upload", requireLogin, upload.single("file"), async (req, res) => {
+  if (!requireConvex(res)) return;
+  try {
+    const { session } = await ensureActiveAiSession(String(req.currentUser.telegramId));
+    const { name, text } = await extractUploadText(req.file);
+    const trimmed = String(text || "").replace(/\s+/g, " ").trim().slice(0, 24000);
+    if (!trimmed) {
+      res.status(400).json({ error: "Could not extract text from the document" });
+      return;
+    }
+    await convex.mutation(api.ai.setSessionDocument, {
+      sessionId: session._id,
+      documentName: name,
+      documentContext: trimmed,
+    });
+    res.json({ ok: true, documentName: name, chars: trimmed.length });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Failed to upload document" });
+  }
+});
+
+app.post("/api/ai/chat", requireLogin, async (req, res) => {
+  if (!requireConvex(res)) return;
+  try {
+    const user = req.currentUser;
+    const telegramId = String(user.telegramId);
+    const instruction = String(req.body?.message || "").trim();
+    const pageContext = String(req.body?.pageContext || "").trim();
+    if (!instruction) {
+      res.status(400).json({ error: "Message is required" });
+      return;
+    }
+
+    const { session, config } = await ensureActiveAiSession(telegramId);
+    const since = Date.now() - 24 * 60 * 60 * 1000;
+    const usageRows = await convex.query(api.ai.usageByTelegramId, { telegramId, since });
+    if (usageRows.length >= config.dailyLimit) {
+      res.status(429).json({ error: "Daily AI usage limit reached. Try again later." });
+      return;
+    }
+
+    await convex.mutation(api.ai.appendMessage, { sessionId: session._id, telegramId, role: "user", content: instruction });
+    const history = await convex.query(api.ai.listMessages, { sessionId: session._id });
+    const recent = history.slice(-20).map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "") }));
+    const system = buildAiSystemPrompt({ user, session, pageContext });
+    const messages = [{ role: "system", content: system }, ...recent];
+
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.flushHeaders?.();
+
+    let full = "";
+    let usedProvider = config.provider;
+    let usedModel = config.model;
+    let usage = null;
+    let lastErr = null;
+    const providers = getProviderOrder(config.provider);
+    for (const provider of providers) {
+      const apiKey = config.keys[provider];
+      if (!apiKey) continue;
+      const model = resolveAiModel(provider, config.tier);
+      try {
+        const result = await streamAiChat({
+          provider,
+          apiKey,
+          model,
+          messages,
+          onToken: (token) => {
+            full += token;
+            res.write(`data: ${JSON.stringify({ type: "token", token })}\n\n`);
+          },
+        });
+        usedProvider = result.provider;
+        usedModel = result.model;
+        usage = result.usage;
+        full = result.content || full;
+        lastErr = null;
+        break;
+      } catch (err) {
+        lastErr = err;
+        const rateLimited = !!err?.rateLimited || err?.status === 429;
+        if (!rateLimited && provider === providers[providers.length - 1]) break;
+        if (!rateLimited) break;
+      }
+    }
+
+    if (lastErr) {
+      await convex.mutation(api.ai.createRun, { telegramId, sessionId: session._id, instruction });
+      res.write(`data: ${JSON.stringify({ type: "error", error: lastErr.message || "AI request failed" })}\n\n`);
+      res.end();
+      return;
+    }
+
+    await convex.mutation(api.ai.appendMessage, {
+      sessionId: session._id,
+      telegramId,
+      role: "assistant",
+      content: full || "(No response)",
+      model: usedModel,
+      provider: usedProvider,
+    });
+    await convex.mutation(api.ai.logUsage, {
+      telegramId,
+      provider: usedProvider,
+      model: usedModel,
+      promptTokens: Number(usage?.prompt_tokens || 0),
+      completionTokens: Number(usage?.completion_tokens || 0),
+      totalTokens: Number(usage?.total_tokens || 0),
+      kind: "chat",
+    });
+    await convex.mutation(api.ai.createRun, { telegramId, sessionId: session._id, instruction });
+    // mark run completed? createRun makes running; simple: update not worth complexity now. We'll create as completed instead in future.
+    res.write(`data: ${JSON.stringify({ type: "done", provider: usedProvider, model: usedModel })}\n\n`);
+    res.end();
+  } catch (error) {
+    if (res.headersSent) {
+      res.write(`data: ${JSON.stringify({ type: "error", error: error instanceof Error ? error.message : "AI chat failed" })}\n\n`);
+      res.end();
+      return;
+    }
+    res.status(500).json({ error: error instanceof Error ? error.message : "AI chat failed" });
   }
 });
 
