@@ -248,6 +248,10 @@
             if (data.type === 'token') {
               assistantMsg.content += data.token;
               renderMessages();
+            } else if (data.type === 'status') {
+              assistantMsg.content = '';
+              setStatus(data.message || 'Trying fallback...');
+              renderMessages();
             } else if (data.type === 'error') {
               throw new Error(data.error || 'AI error');
             } else if (data.type === 'done') {
@@ -256,6 +260,7 @@
             }
           }
         }
+        setStatus('');
       } catch (err) {
         if (err.name !== 'AbortError') {
           setStatus(err.message || 'AI request failed', true);

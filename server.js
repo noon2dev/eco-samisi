@@ -892,9 +892,13 @@ app.post("/api/ai/chat", requireLogin, async (req, res) => {
         break;
       } catch (err) {
         lastErr = err;
-        const rateLimited = !!err?.rateLimited || err?.status === 429;
-        if (!rateLimited && provider === providers[providers.length - 1]) break;
-        if (!rateLimited) break;
+        const hasNext = provider !== providers[providers.length - 1];
+        if (hasNext) {
+          res.write(`data: ${JSON.stringify({ type: "status", message: `${provider} failed, trying fallback...` })}\n\n`);
+          full = "";
+          continue;
+        }
+        break;
       }
     }
 

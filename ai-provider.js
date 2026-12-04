@@ -116,7 +116,9 @@ export async function streamAiChat({
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    const err = new Error(`${provider} request failed (${res.status})`);
+    let detail = "";
+    try { detail = JSON.parse(text)?.error?.message || ""; } catch {}
+    const err = new Error(`${provider} request failed (${res.status})${detail ? `: ${detail}` : ""}`);
     err.status = res.status;
     err.body = text.slice(0, 500);
     err.rateLimited = res.status === 429;
