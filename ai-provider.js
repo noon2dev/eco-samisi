@@ -29,7 +29,7 @@ export const AI_MODELS = {
     paid: "openai/gpt-4o-mini",
   },
   groq: {
-    free: "llama-3.1-8b-instant",
+    free: "llama-3.3-70b-versatile",
     paid: "llama-3.3-70b-versatile",
   },
 };
