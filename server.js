@@ -282,8 +282,8 @@ async function getAiRuntimeConfig() {
     model: modelOverride || resolveAiModel(provider, tier),
     modelOverride,
     keys: {
-      openrouter: openrouterKey.value,
-      groq: groqKey.value,
+      openrouter: String(openrouterKey.value || "").replace(/[^\x20-\x7E]/g, ""),
+      groq: String(groqKey.value || "").replace(/[^\x20-\x7E]/g, ""),
     },
     sessionDurationMs: sessionDurationMinutes * 60 * 1000,
     dailyLimit,
@@ -486,8 +486,8 @@ app.get("/api/admin/settings", requireAdmin, async (_req, res) => {
     const aiTier = aiTierRaw === "paid" ? "paid" : "free";
     const modelOverride = envAiModel || String(dbAiModel?.value || "").trim();
     const aiModel = modelOverride || resolveAiModel(aiProvider, aiTier);
-    const openrouterApiKey = envOpenrouterApiKey || String(dbOpenrouterApiKey?.value || "").trim();
-    const groqApiKey = envGroqApiKey || String(dbGroqApiKey?.value || "").trim();
+    const openrouterApiKey = (envOpenrouterApiKey || String(dbOpenrouterApiKey?.value || "").trim()).replace(/[^\x20-\x7E]/g, "");
+    const groqApiKey = (envGroqApiKey || String(dbGroqApiKey?.value || "").trim()).replace(/[^\x20-\x7E]/g, "");
     const sessionDurationMinutes = Math.max(5, Math.min(24 * 60, Number(envSessionDuration || dbSessionDuration?.value || 360)));
     const dailyLimit = Math.max(1, Math.min(5000, Number(envDailyLimit || dbDailyLimit?.value || 100)));
 
@@ -530,8 +530,8 @@ app.post("/api/admin/settings/ai", requireAdmin, async (req, res) => {
     const provider = String(req.body?.provider || "").trim().toLowerCase();
     const tier = String(req.body?.tier || "").trim().toLowerCase();
     const model = String(req.body?.model ?? req.body?.modelOverride ?? "").trim();
-    const openrouterApiKey = String(req.body?.openrouterApiKey || "").trim();
-    const groqApiKey = String(req.body?.groqApiKey || "").trim();
+    const openrouterApiKey = String(req.body?.openrouterApiKey || "").trim().replace(/[^\x20-\x7E]/g, "");
+    const groqApiKey = String(req.body?.groqApiKey || "").trim().replace(/[^\x20-\x7E]/g, "");
     const allowedProviders = new Set(["openrouter", "groq"]);
     const allowedTiers = new Set(["free", "paid"]);
     if (!allowedProviders.has(provider)) {

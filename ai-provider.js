@@ -101,11 +101,12 @@ export async function streamAiChat({
 }) {
   const p = PROVIDERS[provider];
   if (!p) throw new Error(`Unknown provider: ${provider}`);
-  if (!apiKey) throw new Error(`Missing ${provider} API key`);
+  const cleanKey = String(apiKey || "").trim().replace(/[^\x20-\x7E]/g, "");
+  if (!cleanKey) throw new Error(`Missing or invalid ${provider} API key`);
 
   const res = await fetch(p.url, {
     method: "POST",
-    headers: p.headers(apiKey),
+    headers: p.headers(cleanKey),
     body: JSON.stringify({
       model,
       messages,
