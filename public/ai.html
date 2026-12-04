@@ -96,6 +96,7 @@
     </div>
   </div>
 
+  <script src="/agent-actions.js"></script>
   <script>
     let currentSession = null;
     let messages = [];
@@ -133,7 +134,7 @@
         if (msg.role === 'user') {
           bubble.textContent = msg.content || '';
         } else {
-          bubble.innerHTML = renderMarkdown(msg.content || '');
+          bubble.innerHTML = renderMarkdown(stripSiteActions(msg.content || ''));
         }
         row.appendChild(bubble);
         const meta = document.createElement('div');
@@ -205,6 +206,33 @@
       setStatus(`Document loaded (${data.chars} chars).`);
     }
 
+    function extractSiteActions(text) {
+      const m = String(text || '').match(/```site-actions\s*([\s\S]*?)```/i);
+      if (!m) return [];
+      try {
+        const parsed = JSON.parse(m[1].trim());
+        return Array.isArray(parsed) ? parsed : [];
+      } catch { return []; }
+    }
+
+    function stripSiteActions(text) {
+      return String(text || '').replace(/```site-actions\s*[\s\S]*?```/ig, '').trim();
+    }
+
+    async function maybeRunSiteActions(msg) {
+      if (!msg || msg.role !== 'assistant' || msg._actionsRan) return;
+      const actions = extractSiteActions(msg.content || '');
+      if (!actions.length) return;
+      msg._actionsRan = true;
+      msg.content = stripSiteActions(msg.content || '');
+      renderMessages();
+      if (window.AgentActions?.runActions) {
+        setStatus('Performing website actions...');
+        try { await window.AgentActions.runActions(actions); setStatus('Actions completed.'); }
+        catch (e) { setStatus('Action failed: ' + (e.message || 'unknown'), true); }
+      }
+    }
+
     async function sendMessage() {
       const input = document.getElementById('input');
       const text = input.value.trim();
@@ -262,6 +290,7 @@
           }
         }
         setStatus('');
+        await maybeRunSiteActions(assistantMsg);
       } catch (err) {
         if (err.name !== 'AbortError') {
           setStatus(err.message || 'AI request failed', true);
