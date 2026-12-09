@@ -16,7 +16,7 @@ self.onmessage = async ({ data }) => {
         outputFaceBlendshapes: false, outputFacialTransformationMatrixes: true,
       });
       self.postMessage({ type: 'ready' });
-    } catch { self.postMessage({ type: 'error', message: 'Face checks unavailable. You can still complete the test.' }); }
+    } catch { self.postMessage({ type: 'error', message: 'Face checks unavailable. The test is locked.' }); }
     return;
   }
   if (data.type === 'frame') {

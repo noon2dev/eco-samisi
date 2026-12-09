@@ -1154,5 +1154,121 @@ window.SamisiTranslations = {
   "Question builder": [
     "Savol yaratish oynasi",
     "Конструктор вопросов"
+  ],
+  "Trying another available AI model…": [
+    "Boshqa mavjud AI modeli sinalmoqda…",
+    "Пробуем другую доступную модель ИИ…"
+  ],
+  "Camera access is blocked": [
+    "Kameraga kirish bloklangan",
+    "Доступ к камере заблокирован"
+  ],
+  "Allow Camera in this site’s browser settings and in your device privacy settings, then retry. If no permission prompt appears in an in-app browser, copy the test link and open it in Chrome, Edge or Safari.": [
+    "Brauzerda ushbu sayt uchun va qurilmaning maxfiylik sozlamalarida kameraga ruxsat bering, keyin qayta urining. Ilova ichidagi brauzerda ruxsat oynasi chiqmasa, test havolasini Chrome, Edge yoki Safari’da oching.",
+    "Разрешите камеру в настройках сайта и настройках конфиденциальности устройства, затем повторите попытку. Если во встроенном браузере нет запроса, скопируйте ссылку и откройте её в Chrome, Edge или Safari."
+  ],
+  "No camera was found": [
+    "Kamera topilmadi",
+    "Камера не найдена"
+  ],
+  "Connect or enable a camera, then retry. A camera is required to open the test.": [
+    "Kamerani ulang yoki yoqing, keyin qayta urining. Testni ochish uchun kamera kerak.",
+    "Подключите или включите камеру и повторите попытку. Для открытия теста нужна камера."
+  ],
+  "The camera could not start": [
+    "Kamera ishga tushmadi",
+    "Не удалось запустить камеру"
+  ],
+  "Close other apps using the camera, check device camera permissions, then retry.": [
+    "Kameradan foydalanayotgan boshqa ilovalarni yoping, ruxsatlarni tekshiring va qayta urining.",
+    "Закройте другие приложения, использующие камеру, проверьте разрешения и повторите попытку."
+  ],
+  "Camera settings are not supported": [
+    "Kamera sozlamalari qo‘llab-quvvatlanmaydi",
+    "Настройки камеры не поддерживаются"
+  ],
+  "Try another camera or browser, then retry.": [
+    "Boshqa kamera yoki brauzerda qayta urining.",
+    "Попробуйте другую камеру или браузер."
+  ],
+  "Check your browser and device camera settings, then retry. The test stays locked until the camera is active.": [
+    "Brauzer va qurilmada kamera sozlamalarini tekshiring, keyin qayta urining. Kamera yoqilmaguncha test ochilmaydi.",
+    "Проверьте настройки камеры в браузере и на устройстве, затем повторите попытку. Тест остаётся закрытым, пока камера не заработает."
+  ],
+  "Test locked": [
+    "Test yopiq",
+    "Тест заблокирован"
+  ],
+  "Allow camera and start": [
+    "Kameraga ruxsat berib boshlash",
+    "Разрешить камеру и начать"
+  ],
+  "Camera required to open this test": [
+    "Testni ochish uchun kamera kerak",
+    "Для открытия теста нужна камера"
+  ],
+  "This browser cannot request camera access": [
+    "Bu brauzer kameraga ruxsat so‘ray olmaydi",
+    "Этот браузер не может запросить доступ к камере"
+  ],
+  "Open this HTTPS test link in Chrome, Edge or Safari and allow camera access.": [
+    "Ushbu HTTPS test havolasini Chrome, Edge yoki Safari’da ochib, kameraga ruxsat bering.",
+    "Откройте HTTPS-ссылку на тест в Chrome, Edge или Safari и разрешите доступ к камере."
+  ],
+  "Open the test in a supported browser. Camera checks are required to continue.": [
+    "Testni mos brauzerda oching. Davom etish uchun kamera tekshiruvi zarur.",
+    "Откройте тест в поддерживаемом браузере. Для продолжения нужна проверка камерой."
+  ],
+  "Cancel camera request": [
+    "Kamera so‘rovini bekor qilish",
+    "Отменить запрос камеры"
+  ],
+  "Waiting for camera permission…": [
+    "Kamera uchun ruxsat kutilmoqda…",
+    "Ожидание разрешения камеры…"
+  ],
+  "No camera popup?": [
+    "Kamera ruxsat oynasi chiqmadimi?",
+    "Нет запроса доступа к камере?"
+  ],
+  "Look for a camera or permissions icon beside the address bar. If access was blocked, allow Camera in site settings. In an in-app browser, open the test in Chrome, Edge or Safari.": [
+    "Manzil satri yonidagi kamera yoki ruxsatlar belgisini tekshiring. Kirish bloklangan bo‘lsa, sayt sozlamalarida kameraga ruxsat bering. Ilova ichidagi brauzer o‘rniga testni Chrome, Edge yoki Safari’da oching.",
+    "Проверьте значок камеры или разрешений рядом с адресной строкой. Если доступ заблокирован, разрешите камеру в настройках сайта. Во встроенном браузере откройте тест в Chrome, Edge или Safari."
+  ],
+  "The test stays locked until camera checks are ready.": [
+    "Kamera tekshiruvi tayyor bo‘lmaguncha test ochilmaydi.",
+    "Тест остаётся закрытым, пока проверка камерой не будет готова."
+  ],
+  "Camera paused. The test is locked.": [
+    "Kamera to‘xtadi. Test yopildi.",
+    "Камера приостановлена. Тест заблокирован."
+  ],
+  "Copy test link": [
+    "Test havolasini nusxalash",
+    "Скопировать ссылку на тест"
+  ],
+  "Test link copied. Open it in your browser.": [
+    "Test havolasi nusxalandi. Uni brauzerda oching.",
+    "Ссылка скопирована. Откройте её в браузере."
+  ],
+  "Copy the test URL from the address bar and open it in your browser.": [
+    "Manzil satridan test havolasini nusxalab, brauzerda oching.",
+    "Скопируйте адрес теста из адресной строки и откройте его в браузере."
+  ],
+  "Camera required": [
+    "Kamera kerak",
+    "Нужна камера"
+  ],
+  "Allow camera access to unlock the questions. The test pauses if the camera stops.": [
+    "Savollarni ochish uchun kameraga ruxsat bering. Kamera to‘xtasa, test ham to‘xtaydi.",
+    "Разрешите доступ к камере, чтобы открыть вопросы. Если камера остановится, тест будет приостановлен."
+  ],
+  "Face checks unavailable. The test is locked.": [
+    "Yuz tekshiruvi ishlamayapti. Test yopiq.",
+    "Проверка лица недоступна. Тест заблокирован."
+  ],
+  "Work independently. Keep this tab open and avoid screenshots, copying or help from others. Camera access is required. Keep one face visible and face the screen.": [
+    "Mustaqil ishlang. Bu sahifani ochiq tuting, skrinshot olmang, nusxa ko‘chirmang va boshqalardan yordam so‘ramang. Kameraga ruxsat berish shart. Kadrda faqat siz bo‘ling va ekranga qarang.",
+    "Работайте самостоятельно. Держите вкладку открытой, не делайте скриншоты, не копируйте ответы и не обращайтесь за помощью. Доступ к камере обязателен. В кадре должно быть только ваше лицо, обращённое к экрану."
   ]
 };

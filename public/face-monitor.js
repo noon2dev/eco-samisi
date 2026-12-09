@@ -1,3 +1,5 @@
+import { cameraFailure } from './camera-errors.js';
+
 (() => {
   const video = document.getElementById('camera-video');
   const status = document.getElementById('camera-status');
@@ -5,16 +7,22 @@
   const button = document.getElementById('camera-toggle');
   const warning = document.getElementById('monitor-warning');
   const state = document.getElementById('monitor-state');
-  let worker, stream, timer, busy = false, running = false, generation = 0, lastVideoTime = -1;
+  const help = document.getElementById('camera-help');
+  const helpTitle = document.getElementById('camera-help-title');
+  const helpText = document.getElementById('camera-help-text');
+  let worker, stream, timer, permissionTimer, busy = false, running = false, requesting = false, modelReady = false, generation = 0, lastVideoTime = -1;
+  function updateAccess(active) { window.dispatchEvent(new CustomEvent('samisi:camera-state', {detail:{active}})); }
+  function showHelp(title, text) { helpTitle.textContent=title; helpText.textContent=text; help.classList.remove('hidden'); }
   let frameDelay = 650, failureSince = 0, failureType = '', lastReport = 0;
   const summaries = { absent: 0, multiple: 0, direction: 0, hidden: 0 };
   function stop(label = 'Camera off') {
-    generation++; running = false; busy = false;
+    generation++; running = false; requesting = false; modelReady = false; busy = false;
+    clearTimeout(permissionTimer); updateAccess(false);
     clearTimeout(timer); worker?.terminate(); worker = null;
     stream?.getTracks().forEach(track => track.stop()); stream = null; video.srcObject = null;
-    status.textContent = label; status.classList.remove('hidden'); caption.textContent = label;
-    button.textContent = 'Enable camera checks'; button.disabled = false;
-    state.textContent = 'Camera checks are off'; warning.textContent = '';
+    status.textContent = 'Camera off'; status.classList.remove('hidden'); caption.textContent = 'Test locked';
+    button.textContent = 'Allow camera and start'; button.disabled = false;
+    state.textContent = label === 'Camera off' ? 'Camera required to open this test' : label; warning.textContent = '';
   }
   function assess(result) {
     const reason = result.count === 0 ? 'absent' : result.count > 1 ? 'multiple' : result.yaw !== null && (Math.abs(result.yaw) > 30 || Math.abs(result.pitch) > 27) ? 'direction' : '';
@@ -41,30 +49,55 @@
     if (running && currentGeneration === generation) timer = setTimeout(sample, document.hidden ? 1500 : frameDelay);
   }
   async function start() {
-    if (running) { stop(); return; }
-    if (!navigator.mediaDevices?.getUserMedia || !window.Worker || !window.createImageBitmap) { state.textContent = 'Camera checks are unavailable in this browser.'; return; }
-    button.disabled = true; state.textContent = 'Starting camera…';
+    if (running || requesting) { stop(); return; }
+    help.classList.add('hidden');
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      stop(); showHelp('This browser cannot request camera access','Open this HTTPS test link in Chrome, Edge or Safari and allow camera access.'); return;
+    }
+    if (!window.Worker || !window.createImageBitmap) {
+      stop(); showHelp('Camera checks are unavailable in this browser.','Open the test in a supported browser. Camera checks are required to continue.'); return;
+    }
+    requesting = true; button.textContent='Cancel camera request'; state.textContent = 'Waiting for camera permission…';
     const currentGeneration = ++generation;
+    permissionTimer=setTimeout(()=>{
+      if(requesting)showHelp('No camera popup?','Look for a camera or permissions icon beside the address bar. If access was blocked, allow Camera in site settings. In an in-app browser, open the test in Chrome, Edge or Safari.');
+    },7000);
+    let incoming;
     try {
-      const incoming = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 10, max: 12 } } });
-      if (currentGeneration !== generation) { incoming.getTracks().forEach(t=>t.stop()); return; }
-      stream = incoming; video.srcObject = stream; await video.play();
-      status.classList.add('hidden'); running = true;
-      worker = new Worker('/face-worker.js');
-      state.textContent = 'Loading face checks…'; button.textContent = 'Stop camera'; button.disabled = false;
-      timer = setTimeout(() => stop('Face model could not load. Try again.'), 30000);
-      worker.onmessage = ({ data }) => {
-        if (data.type === 'ready') { clearTimeout(timer); frameDelay = 650; failureSince = 0; state.textContent = 'Camera checks active'; sample(); }
-        else if (data.type === 'result') { busy = false; frameDelay = Math.max(650, Math.min(2200, data.elapsed * 7)); assess(data); }
-        else if (data.type === 'error') stop(data.message);
+      // Request directly from the click; do not await a Permissions query first.
+      try { incoming = await navigator.mediaDevices.getUserMedia({ audio:false, video:{facingMode:'user',width:{ideal:320},height:{ideal:240},frameRate:{ideal:10,max:12}} }); }
+      catch(error) { if(error.name!=='OverconstrainedError')throw error;if(currentGeneration!==generation)return; incoming=await navigator.mediaDevices.getUserMedia({audio:false,video:true}); }
+      clearTimeout(permissionTimer);
+      if(currentGeneration !== generation){incoming.getTracks().forEach(track=>track.stop());return;}
+      requesting=false; help.classList.add('hidden'); stream=incoming; video.srcObject=stream; await video.play();
+      if(currentGeneration !== generation)return;
+      status.classList.add('hidden'); running=true;
+      worker=new Worker('/face-worker.js');
+      state.textContent='Loading face checks…';button.textContent='Stop camera';button.disabled=false;
+      timer=setTimeout(()=>{stop('Face model could not load. Try again.');showHelp('Face model could not load. Try again.','The test stays locked until camera checks are ready.');},30000);
+      worker.onmessage=({data})=>{
+        if(data.type==='ready'){
+          clearTimeout(timer);modelReady=true;frameDelay=650;failureSince=0;
+          state.textContent='Camera checks active';
+          const track=stream?.getVideoTracks()[0];updateAccess(!!track && track.readyState==='live' && track.enabled && !track.muted);sample();
+        } else if(data.type==='result'){busy=false;frameDelay=Math.max(650,Math.min(2200,data.elapsed*7));assess(data);}
+        else if(data.type==='error'){stop(data.message);showHelp(data.message,'The test stays locked until camera checks are ready.');}
       };
-      worker.onerror = () => stop('Face checks unavailable. Try restarting.');
-      worker.postMessage({ type: 'init' });
-      stream.getVideoTracks()[0].onended = () => stop('Camera disconnected');
-    } catch { stop('Camera access needed. Enable it in browser settings.'); }
+      worker.onerror=()=>{stop('Face checks unavailable. Try restarting.');showHelp('Face checks unavailable. Try restarting.','The test stays locked until camera checks are ready.');};
+      worker.postMessage({type:'init'});
+      const track=stream.getVideoTracks()[0];
+      track.onended=()=>stop('Camera disconnected');
+      track.onmute=()=>{updateAccess(false);state.textContent='Camera paused. The test is locked.';};
+      track.onunmute=()=>{if(running&&modelReady)updateAccess(true);};
+    }catch(error){
+      clearTimeout(permissionTimer);
+      if(currentGeneration !== generation)return;
+      stop();const failure=cameraFailure(error.name);state.textContent=failure.title;showHelp(failure.title,failure.help);
+    }
   }
   button.addEventListener('click', start);
+  document.getElementById('copy-test-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);document.getElementById('camera-link-feedback').textContent='Test link copied. Open it in your browser.';}catch{document.getElementById('camera-link-feedback').textContent='Copy the test URL from the address bar and open it in your browser.';}});
   document.addEventListener('visibilitychange', () => { if (document.hidden && running) { summaries.hidden++; failureSince = 0; failureType = ''; } });
   window.addEventListener('pagehide', () => stop());
-  window.ExamMonitor = { stop, summary: () => ({ ...summaries, informationalOnly: true }) };
+  window.ExamMonitor = { stop, isRequesting: () => requesting, summary: () => ({ ...summaries, informationalOnly: true }) };
 })();

@@ -80,6 +80,8 @@ export function createPreviewMiddleware() {
       if (req.method === "DELETE") { tests.splice(index, 1); return res.json({ ok: true }); }
       if (req.method === "PUT") { Object.assign(tests[index], { title: req.body.title, description: req.body.description, questions: req.body.questions, updatedAt: Date.now() }); return res.json({ test: tests[index] }); }
     }
+    const infoMatch=route.match(/^\/api\/tests\/([^/]+)\/info$/);
+    if(infoMatch && req.method==='GET') {const test=tests.find(t=>t._id===infoMatch[1]||t.roomId===infoMatch[1].toUpperCase());if(!test)return res.status(404).json({error:"Test not found"});return res.json({test:{title:test.title,description:test.description||"",questionCount:test.questions.length}});}
     const testMatch = route.match(/^\/api\/tests\/([^/]+)(\/submit)?$/);
     if (testMatch) {
       const test = tests.find(test => test._id === testMatch[1] || test.roomId === testMatch[1].toUpperCase());
