@@ -1270,5 +1270,29 @@ window.SamisiTranslations = {
   "Work independently. Keep this tab open and avoid screenshots, copying or help from others. Camera access is required. Keep one face visible and face the screen.": [
     "Mustaqil ishlang. Bu sahifani ochiq tuting, skrinshot olmang, nusxa ko‘chirmang va boshqalardan yordam so‘ramang. Kameraga ruxsat berish shart. Kadrda faqat siz bo‘ling va ekranga qarang.",
     "Работайте самостоятельно. Держите вкладку открытой, не делайте скриншоты, не копируйте ответы и не обращайтесь за помощью. Доступ к камере обязателен. В кадре должно быть только ваше лицо, обращённое к экрану."
+  ],
+  "Camera monitoring": [
+    "Kamera nazorati",
+    "Контроль камеры"
+  ],
+  "Preparing camera checks…": [
+    "Kamera tekshiruvi tayyorlanmoqda…",
+    "Подготовка проверки камерой…"
+  ],
+  "Keep the camera on. Your questions will appear when checks are ready.": [
+    "Kamerani yoqiq tuting. Tekshiruv tayyor bo‘lgach, savollar ochiladi.",
+    "Не выключайте камеру. Вопросы появятся, когда проверка будет готова."
+  ],
+  "Previous": [
+    "Oldingi",
+    "Назад"
+  ],
+  "Next question": [
+    "Keyingi savol",
+    "Следующий вопрос"
+  ],
+  "Choose an answer before continuing.": [
+    "Davom etishdan oldin javobni tanlang.",
+    "Выберите ответ, прежде чем продолжить."
   ]
 };

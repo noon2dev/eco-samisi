@@ -25,7 +25,11 @@ self.onmessage = async ({ data }) => {
       const result = detector.detectForVideo(data.frame, data.timestamp);
       const matrix = result.facialTransformationMatrixes?.[0]?.data;
       const { yaw, pitch } = estimateHeadPose(matrix);
-      self.postMessage({ type: 'result', count: result.faceLandmarks.length, yaw, pitch, elapsed: performance.now() - started });
+      const connections=FaceLandmarker.FACE_LANDMARKS_CONTOURS;
+      const lines=new Float32Array(result.faceLandmarks.length*connections.length*4);
+      let offset=0;
+      for(const face of result.faceLandmarks)for(const {start,end} of connections){lines[offset++]=face[start].x;lines[offset++]=face[start].y;lines[offset++]=face[end].x;lines[offset++]=face[end].y;}
+      self.postMessage({ type:'result', count:result.faceLandmarks.length, yaw, pitch, lines, elapsed:performance.now()-started }, [lines.buffer]);
     } catch { self.postMessage({ type: 'error', message: 'Face checks stopped. Please restart the camera.' }); }
     finally { data.frame.close(); }
   }

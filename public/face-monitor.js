@@ -1,7 +1,25 @@
 import { cameraFailure } from './camera-errors.js';
+import { projectFacePoint } from './face-overlay.js';
 
 (() => {
   const video = document.getElementById('camera-video');
+  const overlay=document.getElementById('face-overlay');
+  const overlayContext=overlay?.getContext?.('2d');
+  let lastLines=null;
+  function clearOverlay(){lastLines=null;overlayContext?.clearRect(0,0,overlay.width,overlay.height);}
+  function drawOverlay(lines){
+    if(!overlayContext)return;
+    lastLines=lines;const rect=video.getBoundingClientRect();
+    if(!rect.width||!rect.height||!video.videoWidth||!video.videoHeight)return;
+    const ratio=Math.min(2,window.devicePixelRatio||1);
+    const width=Math.round(rect.width*ratio),height=Math.round(rect.height*ratio);
+    if(overlay.width!==width)overlay.width=width;if(overlay.height!==height)overlay.height=height;
+    overlayContext.setTransform(ratio,0,0,ratio,0,0);overlayContext.clearRect(0,0,rect.width,rect.height);
+    overlayContext.strokeStyle='#40e2b2';overlayContext.lineWidth=1.2;overlayContext.lineCap='round';overlayContext.beginPath();
+    for(let i=0;lines&&i+3<lines.length;i+=4){const a=projectFacePoint(lines[i],lines[i+1],video.videoWidth,video.videoHeight,rect.width,rect.height);const b=projectFacePoint(lines[i+2],lines[i+3],video.videoWidth,video.videoHeight,rect.width,rect.height);overlayContext.moveTo(a.x,a.y);overlayContext.lineTo(b.x,b.y);}
+    overlayContext.stroke();
+  }
+  window.addEventListener('resize',()=>{if(lastLines)drawOverlay(lastLines);});
   const status = document.getElementById('camera-status');
   const caption = document.getElementById('camera-caption');
   const button = document.getElementById('camera-toggle');
@@ -11,13 +29,13 @@ import { cameraFailure } from './camera-errors.js';
   const helpTitle = document.getElementById('camera-help-title');
   const helpText = document.getElementById('camera-help-text');
   let worker, stream, timer, permissionTimer, busy = false, running = false, requesting = false, modelReady = false, generation = 0, lastVideoTime = -1;
-  function updateAccess(active) { window.dispatchEvent(new CustomEvent('samisi:camera-state', {detail:{active}})); }
+  function updateAccess(active, granted=active) { document.getElementById('camera-stop').classList.toggle('hidden',!granted); window.dispatchEvent(new CustomEvent('samisi:camera-state', {detail:{active,granted}})); }
   function showHelp(title, text) { helpTitle.textContent=title; helpText.textContent=text; help.classList.remove('hidden'); }
   let frameDelay = 650, failureSince = 0, failureType = '', lastReport = 0;
   const summaries = { absent: 0, multiple: 0, direction: 0, hidden: 0 };
   function stop(label = 'Camera off') {
     generation++; running = false; requesting = false; modelReady = false; busy = false;
-    clearTimeout(permissionTimer); updateAccess(false);
+    clearTimeout(permissionTimer); clearOverlay();updateAccess(false);
     clearTimeout(timer); worker?.terminate(); worker = null;
     stream?.getTracks().forEach(track => track.stop()); stream = null; video.srcObject = null;
     status.textContent = 'Camera off'; status.classList.remove('hidden'); caption.textContent = 'Test locked';
@@ -71,23 +89,24 @@ import { cameraFailure } from './camera-errors.js';
       if(currentGeneration !== generation){incoming.getTracks().forEach(track=>track.stop());return;}
       requesting=false; help.classList.add('hidden'); stream=incoming; video.srcObject=stream; await video.play();
       if(currentGeneration !== generation)return;
-      status.classList.add('hidden'); running=true;
+      status.classList.add('hidden'); running=true;updateAccess(false,true);
       worker=new Worker('/face-worker.js');
       state.textContent='Loading face checks…';button.textContent='Stop camera';button.disabled=false;
       timer=setTimeout(()=>{stop('Face model could not load. Try again.');showHelp('Face model could not load. Try again.','The test stays locked until camera checks are ready.');},30000);
       worker.onmessage=({data})=>{
+        if(!running)return;
         if(data.type==='ready'){
           clearTimeout(timer);modelReady=true;frameDelay=650;failureSince=0;
           state.textContent='Camera checks active';
           const track=stream?.getVideoTracks()[0];updateAccess(!!track && track.readyState==='live' && track.enabled && !track.muted);sample();
-        } else if(data.type==='result'){busy=false;frameDelay=Math.max(650,Math.min(2200,data.elapsed*7));assess(data);}
+        } else if(data.type==='result'){busy=false;frameDelay=Math.max(650,Math.min(2200,data.elapsed*7));drawOverlay(data.lines);assess(data);}
         else if(data.type==='error'){stop(data.message);showHelp(data.message,'The test stays locked until camera checks are ready.');}
       };
       worker.onerror=()=>{stop('Face checks unavailable. Try restarting.');showHelp('Face checks unavailable. Try restarting.','The test stays locked until camera checks are ready.');};
       worker.postMessage({type:'init'});
       const track=stream.getVideoTracks()[0];
       track.onended=()=>stop('Camera disconnected');
-      track.onmute=()=>{updateAccess(false);state.textContent='Camera paused. The test is locked.';};
+      track.onmute=()=>{clearOverlay();updateAccess(false,true);state.textContent='Camera paused. The test is locked.';};
       track.onunmute=()=>{if(running&&modelReady)updateAccess(true);};
     }catch(error){
       clearTimeout(permissionTimer);
@@ -95,6 +114,7 @@ import { cameraFailure } from './camera-errors.js';
       stop();const failure=cameraFailure(error.name);state.textContent=failure.title;showHelp(failure.title,failure.help);
     }
   }
+  document.getElementById('camera-stop').addEventListener('click',()=>stop());
   button.addEventListener('click', start);
   document.getElementById('copy-test-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);document.getElementById('camera-link-feedback').textContent='Test link copied. Open it in your browser.';}catch{document.getElementById('camera-link-feedback').textContent='Copy the test URL from the address bar and open it in your browser.';}});
   document.addEventListener('visibilitychange', () => { if (document.hidden && running) { summaries.hidden++; failureSince = 0; failureType = ''; } });

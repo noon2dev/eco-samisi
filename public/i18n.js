@@ -14,6 +14,7 @@
     [/^Welcome back, (.*)\.$/s, (m, l) => l === 'uz' ? `Xush kelibsiz, ${m[1]}.` : `С возвращением, ${m[1]}.`],
     [/^Signed in as (.*)\.$/s, (m,l) => l === 'uz' ? `Siz ${m[1]} sifatida kirdingiz.` : `Вы вошли как ${m[1]}.`],
     [/^Your account · (.+)$/s, (m,l) => `${l==='uz'?'Hisobingiz':'Ваш аккаунт'} · ${translate(m[1],l)}`],
+    [/^Question (\d+) of (\d+)$/, (m,l) => l==='uz' ? `${m[2]} ta savoldan ${m[1]}-savol` : `Вопрос ${m[1]} из ${m[2]}`],
     [/^Question (\d+)$/, (m,l) => l==='uz' ? `${m[1]}-savol` : `Вопрос ${m[1]}`],
     [/^Question (\d+): text is required\.$/, (m,l) => l==='uz' ? `${m[1]}-savol: matnni kiriting.` : `Вопрос ${m[1]}: введите текст.`],
     [/^Question (\d+): at least 2 options required\.$/, (m,l) => l==='uz' ? `${m[1]}-savol: kamida 2 ta variant kerak.` : `Вопрос ${m[1]}: нужно не менее 2 вариантов.`],
