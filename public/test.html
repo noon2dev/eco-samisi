@@ -92,7 +92,7 @@
     <section id="camera-access-notice" class="exam-notice" aria-label="Assessment guidelines">
       <strong>A fair space for everyone.</strong><p>Work independently. Keep this tab open and avoid screenshots, copying or help from others. Camera access is required. Keep one face visible and face the screen.</p>
       <p style="margin-top:8px">Camera frames stay on your device and are not recorded or uploaded. Position reminders are estimates, not evidence of misconduct, and do not affect your score.</p>
-      <div class="monitor-controls"><button type="button" id="camera-toggle">Allow camera and start</button></div>
+      <p>Looking away pauses the questions. Face the screen to resume; your answers are kept.</p><div class="monitor-controls"><button type="button" id="camera-toggle">Allow camera and start</button></div>
     </section>
     <div id="camera-help" class="camera-help hidden" role="status"><strong id="camera-help-title"></strong><p id="camera-help-text"></p><button type="button" id="copy-test-link">Copy test link</button><span id="camera-link-feedback" class="status"></span></div>
     <div id="quiz-progress" class="quiz-summary hidden"><span id="question-position" aria-live="polite"></span><span id="quiz-count">0 answered</span><progress id="quiz-meter" value="0" max="1" aria-label="Questions answered"></progress></div>
@@ -114,6 +114,7 @@
     let cameraActive = false;
     let cameraGranted = false;
     let cameraChecksReady = false;
+    let facingIssue = '';
     let currentQuestion = 0;
     let completed = false;
     let loadingQuestions = false;
@@ -121,8 +122,8 @@
       const unlocked = cameraActive && !!test;
       document.getElementById('camera-access-notice').classList.toggle('hidden', cameraGranted || completed);
       document.getElementById('camera-dock').classList.toggle('hidden', completed);
-      document.getElementById('camera-gate-title').textContent = cameraGranted ? (cameraChecksReady ? 'Camera paused' : 'Preparing camera checks…') : 'Camera required';
-      document.getElementById('camera-gate-text').textContent = cameraGranted ? (cameraChecksReady ? 'Restore the camera to continue. Your answers are kept.' : 'Keep the camera on. Your questions will appear when checks are ready.') : 'Allow camera access to unlock the questions. The test pauses if the camera stops.';
+      document.getElementById('camera-gate-title').textContent = cameraGranted ? (cameraChecksReady ? (facingIssue ? 'Face the screen to continue' : 'Camera paused') : 'Preparing camera checks…') : 'Camera required';
+      document.getElementById('camera-gate-text').textContent = cameraGranted ? (cameraChecksReady ? (facingIssue ? 'Keep one face visible and look forward. Your answers are kept.' : 'Restore the camera to continue. Your answers are kept.') : 'Keep the camera on. Your questions will appear when checks are ready.') : 'Allow camera access to unlock the questions. The test pauses if the camera stops.';
       document.getElementById('camera-gate').classList.toggle('hidden', unlocked || completed);
       document.getElementById('test-form').classList.toggle('hidden', !unlocked && !completed);
       document.getElementById('actions').classList.toggle('hidden', !unlocked && !completed);
@@ -133,6 +134,7 @@
       cameraActive=event.detail.active;
       cameraGranted=event.detail.granted ?? cameraActive;
       cameraChecksReady=event.detail.ready ?? cameraActive;
+      facingIssue=event.detail.reason || '';
       syncCameraGate();
       if(cameraActive && !test && !loadingQuestions && !completed) { loadingQuestions=true;try{await loadQuestions();}finally{loadingQuestions=false;} }
       syncCameraGate();

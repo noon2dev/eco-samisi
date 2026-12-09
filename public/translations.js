@@ -1302,5 +1302,37 @@ window.SamisiTranslations = {
   "Restore the camera to continue. Your answers are kept.": [
     "Davom etish uchun kamerani tiklang. Javoblaringiz saqlangan.",
     "Возобновите работу камеры, чтобы продолжить. Ваши ответы сохранены."
+  ],
+  "Face tracking is unavailable. Face the camera clearly.": [
+    "Yuzni aniqlab bo‘lmayapti. Kameraga aniq ko‘rining.",
+    "Лицо не распознано. Расположитесь перед камерой."
+  ],
+  "Face the screen and hold still briefly to continue.": [
+    "Davom etish uchun ekranga qarab, biroz to‘xtab turing.",
+    "Посмотрите на экран и ненадолго задержитесь, чтобы продолжить."
+  ],
+  "Test paused": [
+    "Test to‘xtatildi",
+    "Тест приостановлен"
+  ],
+  "Keep facing the screen.": [
+    "Ekranga qarab turing.",
+    "Продолжайте смотреть на экран."
+  ],
+  "Test paused. Face the screen to resume.": [
+    "Test to‘xtatildi. Davom etish uchun ekranga qarang.",
+    "Тест приостановлен. Посмотрите на экран, чтобы продолжить."
+  ],
+  "Face the screen to continue": [
+    "Davom etish uchun ekranga qarang",
+    "Посмотрите на экран, чтобы продолжить"
+  ],
+  "Keep one face visible and look forward. Your answers are kept.": [
+    "Kadrda faqat siz bo‘ling va oldinga qarang. Javoblaringiz saqlangan.",
+    "В кадре должно быть одно лицо, обращённое к экрану. Ваши ответы сохранены."
+  ],
+  "Looking away pauses the questions. Face the screen to resume; your answers are kept.": [
+    "Boshqa tomonga qarasangiz, savollar to‘xtatiladi. Davom etish uchun ekranga qarang; javoblaringiz saqlanadi.",
+    "Если вы отвернётесь, вопросы будут приостановлены. Посмотрите на экран, чтобы продолжить; ответы сохраняются."
   ]
 };

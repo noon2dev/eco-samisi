@@ -1,3 +1,4 @@
+import { createFacingGate } from './facing-gate.js';
 import { cameraFailure } from './camera-errors.js';
 import { projectFacePoint } from './face-overlay.js';
 
@@ -6,6 +7,8 @@ import { projectFacePoint } from './face-overlay.js';
   const overlay=document.getElementById('face-overlay');
   const overlayContext=overlay?.getContext?.('2d');
   let lastLines=null;
+  let overlayColour='#40e2b2';
+  const facingGate=createFacingGate();
   function clearOverlay(){lastLines=null;overlayContext?.clearRect(0,0,overlay.width,overlay.height);}
   function drawOverlay(lines){
     if(!overlayContext)return;
@@ -15,7 +18,7 @@ import { projectFacePoint } from './face-overlay.js';
     const width=Math.round(rect.width*ratio),height=Math.round(rect.height*ratio);
     if(overlay.width!==width)overlay.width=width;if(overlay.height!==height)overlay.height=height;
     overlayContext.setTransform(ratio,0,0,ratio,0,0);overlayContext.clearRect(0,0,rect.width,rect.height);
-    overlayContext.strokeStyle='#40e2b2';overlayContext.lineWidth=1.2;overlayContext.lineCap='round';overlayContext.beginPath();
+    overlayContext.strokeStyle=overlayColour;overlayContext.lineWidth=1.2;overlayContext.lineCap='round';overlayContext.beginPath();
     for(let i=0;lines&&i+3<lines.length;i+=4){const a=projectFacePoint(lines[i],lines[i+1],video.videoWidth,video.videoHeight,rect.width,rect.height);const b=projectFacePoint(lines[i+2],lines[i+3],video.videoWidth,video.videoHeight,rect.width,rect.height);overlayContext.moveTo(a.x,a.y);overlayContext.lineTo(b.x,b.y);}
     overlayContext.stroke();
   }
@@ -29,11 +32,14 @@ import { projectFacePoint } from './face-overlay.js';
   const helpTitle = document.getElementById('camera-help-title');
   const helpText = document.getElementById('camera-help-text');
   let worker, stream, timer, permissionTimer, busy = false, running = false, requesting = false, modelReady = false, generation = 0, lastVideoTime = -1;
-  function updateAccess(active, granted=active) { document.getElementById('camera-stop').classList.toggle('hidden',!granted); window.dispatchEvent(new CustomEvent('samisi:camera-state', {detail:{active,granted,ready:modelReady}})); }
+  let lastAccess='';
+  function updateAccess(active, granted=active, reason='') {
+    const signature=JSON.stringify([active,granted,modelReady,reason]);if(signature===lastAccess)return;lastAccess=signature; document.getElementById('camera-stop').classList.toggle('hidden',!granted); window.dispatchEvent(new CustomEvent('samisi:camera-state', {detail:{active,granted,ready:modelReady,reason}})); }
   function showHelp(title, text) { helpTitle.textContent=title; helpText.textContent=text; help.classList.remove('hidden'); }
-  let frameDelay = 650, failureSince = 0, failureType = '', lastReport = 0;
+  let frameDelay = 650, lastReport = 0;
   const summaries = { absent: 0, multiple: 0, direction: 0, hidden: 0 };
   function stop(label = 'Camera off') {
+    facingGate.reset();
     generation++; running = false; requesting = false; modelReady = false; busy = false;
     clearTimeout(permissionTimer); clearOverlay();updateAccess(false);
     clearTimeout(timer); worker?.terminate(); worker = null;
@@ -43,15 +49,17 @@ import { projectFacePoint } from './face-overlay.js';
     state.textContent = label === 'Camera off' ? 'Camera required to open this test' : label; warning.textContent = '';
   }
   function assess(result) {
-    const reason = result.count === 0 ? 'absent' : result.count > 1 ? 'multiple' : result.yaw !== null && (Math.abs(result.yaw) > 30 || Math.abs(result.pitch) > 27) ? 'direction' : '';
-    const labels = { absent: 'Keep your face visible in the camera.', multiple: 'Only the person taking the test should be in view.', direction: 'Please face the screen and keep your head centred.' };
-    if (!reason) { failureSince = 0; failureType = ''; warning.textContent = ''; caption.textContent = 'Face in view'; state.textContent = 'Camera checks active · processed on this device'; return; }
-    caption.textContent = 'Adjust your position';
-    if (failureType !== reason) { failureType = reason; failureSince = performance.now(); }
-    if (performance.now() - failureSince < 2800) return;
-    warning.textContent = labels[reason];
-    if (performance.now() - lastReport > 10000) { summaries[reason]++; lastReport = performance.now(); }
-    state.textContent = 'Position reminder · your answers are saved on this page';
+    const track=stream?.getVideoTracks()[0];
+    if(!track || track.readyState!=='live' || track.muted || !track.enabled){facingGate.reset();updateAccess(false,true);return;}
+    const posture=facingGate.update(result,performance.now());
+    const labels={absent:'Keep your face visible in the camera.',multiple:'Only the person taking the test should be in view.',direction:'Please face the screen and keep your head centred.',tracking:'Face tracking is unavailable. Face the camera clearly.',centering:'Face the screen and hold still briefly to continue.'};
+    overlayColour=posture.reason?'#ffca66':'#40e2b2';
+    updateAccess(posture.active,true,posture.reason);
+    if(!posture.reason){warning.textContent='';caption.textContent='Face in view';state.textContent='Camera checks active · processed on this device';return;}
+    caption.textContent=posture.active?'Face the screen':'Test paused';
+    warning.textContent=labels[posture.reason];
+    state.textContent=posture.active?'Keep facing the screen.':'Test paused. Face the screen to resume.';
+    if(posture.reason!=='centering' && performance.now()-lastReport>10000){if(posture.reason in summaries)summaries[posture.reason]++;lastReport=performance.now();}
   }
   async function sample() {
     if (!running) return;
@@ -96,18 +104,18 @@ import { projectFacePoint } from './face-overlay.js';
       worker.onmessage=({data})=>{
         if(!running)return;
         if(data.type==='ready'){
-          clearTimeout(timer);modelReady=true;frameDelay=650;failureSince=0;
+          clearTimeout(timer);modelReady=true;frameDelay=650;facingGate.reset();
           state.textContent='Camera checks active';
-          const track=stream?.getVideoTracks()[0];updateAccess(!!track && track.readyState==='live' && track.enabled && !track.muted);sample();
-        } else if(data.type==='result'){busy=false;frameDelay=Math.max(650,Math.min(2200,data.elapsed*7));drawOverlay(data.lines);assess(data);}
+          updateAccess(false,true,'centering');sample();
+        } else if(data.type==='result'){busy=false;frameDelay=Math.max(650,Math.min(2200,data.elapsed*7));assess(data);drawOverlay(data.lines);}
         else if(data.type==='error'){stop(data.message);showHelp(data.message,'The test stays locked until camera checks are ready.');}
       };
       worker.onerror=()=>{stop('Face checks unavailable. Try restarting.');showHelp('Face checks unavailable. Try restarting.','The test stays locked until camera checks are ready.');};
       worker.postMessage({type:'init'});
       const track=stream.getVideoTracks()[0];
       track.onended=()=>stop('Camera disconnected');
-      track.onmute=()=>{clearOverlay();updateAccess(false,true);state.textContent='Camera paused. The test is locked.';};
-      track.onunmute=()=>{if(running&&modelReady)updateAccess(true);};
+      track.onmute=()=>{facingGate.reset();clearOverlay();updateAccess(false,true);state.textContent='Camera paused. The test is locked.';};
+      track.onunmute=()=>{if(running&&modelReady){facingGate.reset();updateAccess(false,true,'centering');}};
     }catch(error){
       clearTimeout(permissionTimer);
       if(currentGeneration !== generation)return;
@@ -117,7 +125,7 @@ import { projectFacePoint } from './face-overlay.js';
   document.getElementById('camera-stop').addEventListener('click',()=>stop());
   button.addEventListener('click', start);
   document.getElementById('copy-test-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);document.getElementById('camera-link-feedback').textContent='Test link copied. Open it in your browser.';}catch{document.getElementById('camera-link-feedback').textContent='Copy the test URL from the address bar and open it in your browser.';}});
-  document.addEventListener('visibilitychange', () => { if (document.hidden && running) { summaries.hidden++; failureSince = 0; failureType = ''; } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && running) { summaries.hidden++; facingGate.reset();updateAccess(false,true,'centering'); } });
   window.addEventListener('pagehide', () => stop());
-  window.ExamMonitor = { stop, isRequesting: () => requesting, summary: () => ({ ...summaries, informationalOnly: true }) };
+  window.ExamMonitor = { stop, isRequesting: () => requesting, summary: () => ({ ...summaries, affectsScore: false }) };
 })();
