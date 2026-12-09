@@ -113,6 +113,7 @@
     let test = null;
     let cameraActive = false;
     let cameraGranted = false;
+    let cameraChecksReady = false;
     let currentQuestion = 0;
     let completed = false;
     let loadingQuestions = false;
@@ -120,8 +121,8 @@
       const unlocked = cameraActive && !!test;
       document.getElementById('camera-access-notice').classList.toggle('hidden', cameraGranted || completed);
       document.getElementById('camera-dock').classList.toggle('hidden', completed);
-      document.getElementById('camera-gate-title').textContent = cameraGranted ? 'Preparing camera checks…' : 'Camera required';
-      document.getElementById('camera-gate-text').textContent = cameraGranted ? 'Keep the camera on. Your questions will appear when checks are ready.' : 'Allow camera access to unlock the questions. The test pauses if the camera stops.';
+      document.getElementById('camera-gate-title').textContent = cameraGranted ? (cameraChecksReady ? 'Camera paused' : 'Preparing camera checks…') : 'Camera required';
+      document.getElementById('camera-gate-text').textContent = cameraGranted ? (cameraChecksReady ? 'Restore the camera to continue. Your answers are kept.' : 'Keep the camera on. Your questions will appear when checks are ready.') : 'Allow camera access to unlock the questions. The test pauses if the camera stops.';
       document.getElementById('camera-gate').classList.toggle('hidden', unlocked || completed);
       document.getElementById('test-form').classList.toggle('hidden', !unlocked && !completed);
       document.getElementById('actions').classList.toggle('hidden', !unlocked && !completed);
@@ -131,6 +132,7 @@
     window.addEventListener('samisi:camera-state', async event => {
       cameraActive=event.detail.active;
       cameraGranted=event.detail.granted ?? cameraActive;
+      cameraChecksReady=event.detail.ready ?? cameraActive;
       syncCameraGate();
       if(cameraActive && !test && !loadingQuestions && !completed) { loadingQuestions=true;try{await loadQuestions();}finally{loadingQuestions=false;} }
       syncCameraGate();

@@ -1294,5 +1294,13 @@ window.SamisiTranslations = {
   "Choose an answer before continuing.": [
     "Davom etishdan oldin javobni tanlang.",
     "Выберите ответ, прежде чем продолжить."
+  ],
+  "Camera paused": [
+    "Kamera to‘xtadi",
+    "Камера приостановлена"
+  ],
+  "Restore the camera to continue. Your answers are kept.": [
+    "Davom etish uchun kamerani tiklang. Javoblaringiz saqlangan.",
+    "Возобновите работу камеры, чтобы продолжить. Ваши ответы сохранены."
   ]
 };

@@ -41,7 +41,10 @@ test('questions are not fetched before camera readiness, and disconnect relocks 
  get('previous-question').listeners.click();assert.equal(cards[1].classList.contains('hidden'),false);
  assert.equal(checked.get(0).value,'1');
 
- await listeners['samisi:camera-state']({detail:{active:false}});
+ await listeners['samisi:camera-state']({detail:{active:false,granted:true,ready:true}});
+ assert.equal(get('camera-gate-title').textContent,'Camera paused');
+ assert.equal(get('camera-access-notice').classList.contains('hidden'),true);
+ await listeners['samisi:camera-state']({detail:{active:false,granted:false,ready:false}});
  assert.equal(get('test-form').classList.contains('hidden'),true);assert.equal(get('submit-btn').disabled,true);assert.equal(get('camera-access-notice').classList.contains('hidden'),false);
  await listeners['samisi:camera-state']({detail:{active:true}});
  assert.equal(get('test-form').children[0],questionCard);assert.equal(questionCard.answer,'B');assert.equal(calls.filter(url=>url==='/api/tests/TEST01').length,1);

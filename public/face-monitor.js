@@ -29,7 +29,7 @@ import { projectFacePoint } from './face-overlay.js';
   const helpTitle = document.getElementById('camera-help-title');
   const helpText = document.getElementById('camera-help-text');
   let worker, stream, timer, permissionTimer, busy = false, running = false, requesting = false, modelReady = false, generation = 0, lastVideoTime = -1;
-  function updateAccess(active, granted=active) { document.getElementById('camera-stop').classList.toggle('hidden',!granted); window.dispatchEvent(new CustomEvent('samisi:camera-state', {detail:{active,granted}})); }
+  function updateAccess(active, granted=active) { document.getElementById('camera-stop').classList.toggle('hidden',!granted); window.dispatchEvent(new CustomEvent('samisi:camera-state', {detail:{active,granted,ready:modelReady}})); }
   function showHelp(title, text) { helpTitle.textContent=title; helpText.textContent=text; help.classList.remove('hidden'); }
   let frameDelay = 650, failureSince = 0, failureType = '', lastReport = 0;
   const summaries = { absent: 0, multiple: 0, direction: 0, hidden: 0 };
