@@ -64,44 +64,37 @@
     .camera-status.hidden { display: none !important; }
     @media (max-width:720px) { .page { padding:168px 16px 64px; } .card, .result { padding:20px; } .camera-wrap { width: 140px; height: 140px; top: 12px; right: 12px; } }
   </style>
+  <link rel="icon" type="image/webp" href="/assets/samisi-logo.webp">
+  <link rel="apple-touch-icon" href="/assets/samisi-logo.webp">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/translations.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/app-shell.js" defer></script>
 </head>
 <body>
-  <div class="camera-wrap" id="camera-wrap" aria-label="Camera preview">
-    <video id="camera-video" autoplay playsinline muted></video>
-    <div class="camera-status" id="camera-status">Camera off</div>
-  </div>
-  <div class="shield-overlay" id="shield-overlay"><p>Return to the test to continue.</p></div>
+  <div class="shield-overlay" id="shield-overlay" role="status"><p>Your test is still here.<br>Return to this tab to continue independently.</p></div>
   <div class="watermark" id="watermark" aria-hidden="true"></div>
   <div class="page">
     <nav class="nav"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Eco SamISI</a></nav>
-    <p class="eyebrow">Test</p>
+    <div class="exam-top"><div><p class="eyebrow">Assessment · stay focused</p>
     <h1 id="title">Loading...</h1>
-    <p id="desc" class="desc"></p>
+    <p id="desc" class="desc"></p></div>  <div class="camera-wrap" id="camera-wrap" aria-label="Camera preview">
+    <video id="camera-video" autoplay playsinline muted></video>
+    <div class="camera-status" id="camera-status">Camera off</div>
+    <div class="camera-caption" id="camera-caption">Camera off</div>
+  </div>
+</div><section class="exam-notice" aria-label="Assessment guidelines"><strong>A fair space for everyone.</strong><p>Work independently. Keep this tab open and avoid screenshots, copying or help from others. If camera checks are enabled, keep one face visible and face the screen.</p><p style="margin-top:8px">Camera frames stay on your device and are not recorded or uploaded. Position reminders are estimates, not evidence of misconduct, and do not affect your score.</p><div class="monitor-controls"><button type="button" id="camera-toggle">Enable camera checks</button><span id="monitor-state" class="monitor-state" role="status">Camera checks are off</span></div><div id="monitor-warning" class="monitor-warning" role="status" aria-live="polite"></div></section><div id="quiz-progress" class="quiz-summary hidden"><span id="quiz-count">0 answered</span><progress id="quiz-meter" value="0" max="1" aria-label="Questions answered"></progress><span>Take your time</span></div>
     <div id="error" class="error"></div>
     <div id="result" class="result hidden"></div>
     <form id="test-form" class="hidden"></form>
     <div id="actions" class="hidden"><button type="button" id="submit-btn">Submit answers</button></div>
   </div>
+  <script src="/face-monitor.js" defer></script>
   <script>
     const params = new URLSearchParams(location.search);
     const id = params.get('room') || params.get('id');
     let test = null;
     function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-    async function startCamera() {
-      const video = document.getElementById('camera-video');
-      const status = document.getElementById('camera-status');
-      if (!navigator.mediaDevices?.getUserMedia) {
-        status.textContent = 'Camera not supported';
-        return;
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-        video.srcObject = stream;
-        status.classList.add('hidden');
-      } catch (e) {
-        status.textContent = 'Camera permission needed';
-      }
-    }
     async function init() {
       const err = document.getElementById('error');
       if (!id) { document.getElementById('title').textContent = 'Test not found'; err.textContent = 'Missing test ID.'; return; }
@@ -110,12 +103,14 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to load test');
         test = data.test;
+        document.getElementById('title').dataset.userContent='';
+        document.getElementById('desc').dataset.userContent='';
         document.getElementById('title').textContent = test.title || 'Test';
         document.getElementById('desc').textContent = test.description || '';
         const form = document.getElementById('test-form');
         form.innerHTML = '';
         (test.questions || []).forEach((q, qi) => {
-          const card = document.createElement('div'); card.className = 'card'; card.id = 'q-'+qi;
+          const card = document.createElement('div'); card.className = 'card'; card.setAttribute('role','group'); card.setAttribute('aria-label','Question '+(qi+1)); card.id = 'q-'+qi;
           const t = document.createElement('p'); t.className = 'q-title'; t.textContent = (qi+1) + '. ' + q.text;
           card.appendChild(t);
           (q.options || []).forEach((opt, oi) => {
@@ -127,10 +122,12 @@
         });
         form.classList.remove('hidden');
         document.getElementById('actions').classList.remove('hidden');
-        startCamera();
+        document.getElementById('quiz-progress').classList.remove('hidden');
+        document.getElementById('quiz-meter').max = test.questions.length;
+        document.getElementById('quiz-count').textContent = '0 of ' + test.questions.length + ' answered';
         fetch('/api/me').then(r => r.json()).then(d => {
           const u = d?.user;
-          const label = u ? `Eco SamISI · ${u.telegramId || ''}` : 'Eco SamISI';
+          const label = u ? `Eco SamISI · ${u.fullName || [u.firstName,u.lastName].filter(Boolean).join(' ') || 'Student'}` : 'Eco SamISI';
           const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='340' height='220'><text x='20' y='110' fill='%23141413' font-size='18' font-family='Arial' transform='rotate(-28 170 110)'>${esc(label)}</text></svg>`;
           document.getElementById('watermark').style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
         }).catch(() => {});
@@ -139,6 +136,7 @@
         err.textContent = e.message;
       }
     }
+    document.getElementById('test-form').addEventListener('change', () => { const count = document.querySelectorAll('#test-form input:checked').length; document.getElementById('quiz-count').textContent = count + ' of ' + test.questions.length + ' answered'; document.getElementById('quiz-meter').value = count; });
     document.getElementById('submit-btn').addEventListener('click', async () => {
       const err = document.getElementById('error'); err.textContent = '';
       const answers = (test.questions||[]).map((_, qi) => {
@@ -150,6 +148,8 @@
         const res = await fetch('/api/tests/' + encodeURIComponent(id) + '/submit', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ answers }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to submit');
+        window.ExamMonitor?.stop('Assessment completed');
+        document.getElementById('camera-toggle').disabled = true;
         const result = document.getElementById('result');
         result.classList.remove('hidden');
         result.innerHTML = `<p class="eyebrow">Result</p><p class="score">${data.score} / ${data.total}</p><p class="muted">${data.score === data.total ? 'Perfect score.' : 'Review the correct answers below.'}</p>`;

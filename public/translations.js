@@ -1,0 +1,1158 @@
+window.SamisiTranslations = {
+  "Learning workspace": [
+    "Ta’lim maydoni",
+    "Учебное пространство"
+  ],
+  "Workspace navigation": [
+    "Asosiy bo‘limlar",
+    "Основные разделы"
+  ],
+  "Overview": [
+    "Asosiy sahifa",
+    "Обзор"
+  ],
+  "Tests": [
+    "Testlar",
+    "Тесты"
+  ],
+  "AI Studio": [
+    "AI studiya",
+    "ИИ-студия"
+  ],
+  "Administration": [
+    "Boshqaruv",
+    "Администрирование"
+  ],
+  "Administration ↗": [
+    "Boshqaruv ↗",
+    "Администрирование ↗"
+  ],
+  "Your learning workspace": [
+    "Sizning ta’lim maydoningiz",
+    "Ваше учебное пространство"
+  ],
+  "Your workspace · Eco SamISI": [
+    "Shaxsiy sahifa · Eco SamISI",
+    "Ваше пространство · Eco SamISI"
+  ],
+  "A clearer path to learning.": [
+    "Bilim sari aniq qadam.",
+    "Учиться становится проще."
+  ],
+  "Join a test, build something new, or work through an idea with your AI assistant.": [
+    "Testga qo‘shiling, yangi test yarating yoki AI yordamchingiz bilan g‘oyalarni rivojlantiring.",
+    "Пройдите тест, создайте новый или разберите идею с ИИ-помощником."
+  ],
+  "Your study partner": [
+    "O‘qishdagi hamrohingiz",
+    "Ваш помощник в учёбе"
+  ],
+  "Explore ideas, explain concepts and create questions.": [
+    "G‘oyalarni o‘rganing, tushunchalarni anglang va savollar yarating.",
+    "Исследуйте идеи, разбирайте понятия и создавайте вопросы."
+  ],
+  "Open AI Studio ↗": [
+    "AI studiyani ochish ↗",
+    "Открыть ИИ-студию ↗"
+  ],
+  "Join a test": [
+    "Testga qo‘shilish",
+    "Пройти тест"
+  ],
+  "Have a room code? Your next challenge starts here.": [
+    "Xona kodingiz bormi? Keyingi sinovingiz shu yerdan boshlanadi.",
+    "Есть код комнаты? Ваш следующий тест начинается здесь."
+  ],
+  "Enter room code ↘": [
+    "Xona kodini kiriting ↘",
+    "Ввести код комнаты ↘"
+  ],
+  "Build an assessment": [
+    "Test yarating",
+    "Создать тест"
+  ],
+  "Create, refine and share tests with your students.": [
+    "Testlar yarating, takomillashtiring va talabalar bilan ulashing.",
+    "Создавайте, улучшайте и делитесь тестами со студентами."
+  ],
+  "Manage tests ↗": [
+    "Testlarni boshqarish ↗",
+    "Управлять тестами ↗"
+  ],
+  "Manage your space": [
+    "Maydoningizni boshqaring",
+    "Управлять пространством"
+  ],
+  "People, permissions and assistant settings.": [
+    "Foydalanuvchilar, ruxsatlar va yordamchi sozlamalari.",
+    "Пользователи, права доступа и настройки помощника."
+  ],
+  "Explore all screens with a sample account. Preview changes stay in this session.": [
+    "Sinov hisobi bilan barcha bo‘limlarni ko‘ring. O‘zgarishlar faqat shu seansda saqlanadi.",
+    "Откройте все разделы с пробной учётной записью. Изменения сохраняются только в этом сеансе."
+  ],
+  "Explore as test user": [
+    "Sinov hisobi bilan kirish",
+    "Войти как тестовый пользователь"
+  ],
+  "LOCAL DEMO": [
+    "SINOV REJIMI",
+    "ДЕМО-РЕЖИМ"
+  ],
+  "Sample account · Changes stay in this session · Try room DEMO01": [
+    "Sinov hisobi · O‘zgarishlar shu seansda saqlanadi · DEMO01 xonasini sinang",
+    "Пробный аккаунт · Изменения только в этом сеансе · Попробуйте комнату DEMO01"
+  ],
+  "Your full name": [
+    "Ism va familiyangiz",
+    "Ваше полное имя"
+  ],
+  "Full name": [
+    "Ism va familiya",
+    "Полное имя"
+  ],
+  "This is the name shown across your workspace. Your Telegram username stays out of public-facing profiles.": [
+    "Bu ism saytdagi profilingizda ko‘rinadi. Telegram foydalanuvchi nomingiz ochiq profillarda ko‘rsatilmaydi.",
+    "Это имя отображается на сайте. Ваше имя пользователя Telegram не показывается в публичных профилях."
+  ],
+  "First name and surname": [
+    "Ism va familiya",
+    "Имя и фамилия"
+  ],
+  "Save name": [
+    "Ismni saqlash",
+    "Сохранить имя"
+  ],
+  "Saving…": [
+    "Saqlanmoqda…",
+    "Сохранение…"
+  ],
+  "Saved": [
+    "Saqlandi",
+    "Сохранено"
+  ],
+  "Name saved. This is how you appear across the workspace.": [
+    "Ismingiz saqlandi. Endi saytda shu ism bilan ko‘rinasiz.",
+    "Имя сохранено. Оно будет отображаться на сайте."
+  ],
+  "Ready to join?": [
+    "Qo‘shilishga tayyormisiz?",
+    "Готовы присоединиться?"
+  ],
+  "Enter the room code shared by your teacher.": [
+    "O‘qituvchingiz bergan xona kodini kiriting.",
+    "Введите код комнаты, который сообщил преподаватель."
+  ],
+  "e.g. DEMO01": [
+    "Masalan: DEMO01",
+    "Например: DEMO01"
+  ],
+  "Enter room ↗": [
+    "Xonaga kirish ↗",
+    "Войти в комнату ↗"
+  ],
+  "Enter a room code.": [
+    "Xona kodini kiriting.",
+    "Введите код комнаты."
+  ],
+  "Log out": [
+    "Chiqish",
+    "Выйти"
+  ],
+  "Account menu": [
+    "Hisob menyusi",
+    "Меню аккаунта"
+  ],
+  "Administrator": [
+    "Administrator",
+    "Администратор"
+  ],
+  "Teacher": [
+    "O‘qituvchi",
+    "Преподаватель"
+  ],
+  "Student": [
+    "Talaba",
+    "Студент"
+  ],
+  "User": [
+    "Foydalanuvchi",
+    "Пользователь"
+  ],
+  "Unknown user": [
+    "Noma’lum foydalanuvchi",
+    "Неизвестный пользователь"
+  ],
+  "Profile": [
+    "Profil",
+    "Профиль"
+  ],
+  "AI Assistant": [
+    "AI yordamchi",
+    "ИИ-помощник"
+  ],
+  "AI Assistant - Eco SamISI": [
+    "AI yordamchi · Eco SamISI",
+    "ИИ-помощник · Eco SamISI"
+  ],
+  "Teacher panel": [
+    "O‘qituvchi bo‘limi",
+    "Кабинет преподавателя"
+  ],
+  "Admin panel": [
+    "Boshqaruv bo‘limi",
+    "Панель администратора"
+  ],
+  "Admin": [
+    "Administrator",
+    "Администратор"
+  ],
+  "Ask SamISI": [
+    "SamISIdan so‘rang",
+    "Спросить SamISI"
+  ],
+  "Eco SamISI · Learn with clarity": [
+    "Eco SamISI · Bilim sari aniq qadam",
+    "Eco SamISI · Учиться становится проще"
+  ],
+  "Assessment workspace": [
+    "Testlar maydoni",
+    "Пространство тестов"
+  ],
+  "Good questions. Better learning.": [
+    "Yaxshi savollar. Puxta bilim.",
+    "Хорошие вопросы. Глубокие знания."
+  ],
+  "Checking access...": [
+    "Kirish huquqi tekshirilmoqda...",
+    "Проверка доступа..."
+  ],
+  "Your tests": [
+    "Testlaringiz",
+    "Ваши тесты"
+  ],
+  "Create tests with questions and answer options.": [
+    "Savollar va javob variantlari bilan testlar yarating.",
+    "Создавайте тесты с вопросами и вариантами ответов."
+  ],
+  "New test": [
+    "Yangi test",
+    "Новый тест"
+  ],
+  "No tests yet.": [
+    "Hozircha testlar yo‘q.",
+    "Тестов пока нет."
+  ],
+  "Title": [
+    "Sarlavha",
+    "Название"
+  ],
+  "Test title": [
+    "Test sarlavhasi",
+    "Название теста"
+  ],
+  "Description (optional)": [
+    "Tavsif (ixtiyoriy)",
+    "Описание (необязательно)"
+  ],
+  "Short description": [
+    "Qisqacha tavsif",
+    "Краткое описание"
+  ],
+  "Questions": [
+    "Savollar",
+    "Вопросы"
+  ],
+  "Add question": [
+    "Savol qo‘shish",
+    "Добавить вопрос"
+  ],
+  "Save test": [
+    "Testni saqlash",
+    "Сохранить тест"
+  ],
+  "Cancel": [
+    "Bekor qilish",
+    "Отмена"
+  ],
+  "Edit": [
+    "Tahrirlash",
+    "Изменить"
+  ],
+  "Delete": [
+    "O‘chirish",
+    "Удалить"
+  ],
+  "Open test ↗": [
+    "Testni ochish ↗",
+    "Открыть тест ↗"
+  ],
+  "Untitled": [
+    "Sarlavhasiz",
+    "Без названия"
+  ],
+  "No description.": [
+    "Tavsif yo‘q.",
+    "Нет описания."
+  ],
+  "Delete this test?": [
+    "Bu test o‘chirilsinmi?",
+    "Удалить этот тест?"
+  ],
+  "Question text": [
+    "Savol matni",
+    "Текст вопроса"
+  ],
+  "Enter question": [
+    "Savolni kiriting",
+    "Введите вопрос"
+  ],
+  "Remove question": [
+    "Savolni olib tashlash",
+    "Удалить вопрос"
+  ],
+  "Options": [
+    "Javob variantlari",
+    "Варианты ответа"
+  ],
+  "2 options": [
+    "2 ta variant",
+    "2 варианта"
+  ],
+  "4 options": [
+    "4 ta variant",
+    "4 варианта"
+  ],
+  "Custom": [
+    "Boshqa miqdor",
+    "Другое количество"
+  ],
+  "Add option": [
+    "Variant qo‘shish",
+    "Добавить вариант"
+  ],
+  "Option": [
+    "Javob varianti",
+    "Вариант ответа"
+  ],
+  "Remove": [
+    "Olib tashlash",
+    "Удалить"
+  ],
+  "Correct answer": [
+    "To‘g‘ri javob",
+    "Правильный ответ"
+  ],
+  "At least 2 options required.": [
+    "Kamida 2 ta variant kerak.",
+    "Нужно не менее 2 вариантов."
+  ],
+  "Title is required.": [
+    "Sarlavhani kiriting.",
+    "Введите название."
+  ],
+  "Add at least one question.": [
+    "Kamida bitta savol qo‘shing.",
+    "Добавьте хотя бы один вопрос."
+  ],
+  "Edit test": [
+    "Testni tahrirlash",
+    "Редактировать тест"
+  ],
+  "Review AI questions": [
+    "AI savollarini tekshiring",
+    "Проверьте вопросы ИИ"
+  ],
+  "Teacher - Eco SamISI": [
+    "O‘qituvchi · Eco SamISI",
+    "Преподаватель · Eco SamISI"
+  ],
+  "Sign in with Telegram first.": [
+    "Avval Telegram orqali kiring.",
+    "Сначала войдите через Telegram."
+  ],
+  "No logged-in Telegram user found. Go back to the login page and sign in.": [
+    "Telegram hisobi bilan kirilmagan. Kirish sahifasiga qaytib, hisobingizga kiring.",
+    "Вы не вошли через Telegram. Вернитесь на страницу входа и войдите в аккаунт."
+  ],
+  "Access denied.": [
+    "Kirishga ruxsat yo‘q.",
+    "Доступ запрещён."
+  ],
+  "This Telegram account is not assigned as a teacher.": [
+    "Bu Telegram hisobiga o‘qituvchi huquqi berilmagan.",
+    "Этому аккаунту Telegram не назначена роль преподавателя."
+  ],
+  "Failed to load teacher page.": [
+    "O‘qituvchi sahifasini yuklab bo‘lmadi.",
+    "Не удалось загрузить кабинет преподавателя."
+  ],
+  "Assessment · stay focused": [
+    "Test · diqqatingizni jamlang",
+    "Тест · сосредоточьтесь"
+  ],
+  "Test - Eco SamISI": [
+    "Test · Eco SamISI",
+    "Тест · Eco SamISI"
+  ],
+  "Test": [
+    "Test",
+    "Тест"
+  ],
+  "Loading...": [
+    "Yuklanmoqda...",
+    "Загрузка..."
+  ],
+  "A fair space for everyone.": [
+    "Hamma uchun adolatli sharoit.",
+    "Равные условия для всех."
+  ],
+  "Work independently. Keep this tab open and avoid screenshots, copying or help from others. If camera checks are enabled, keep one face visible and face the screen.": [
+    "Mustaqil ishlang. Bu sahifani ochiq tuting, skrinshot olmang, nusxa ko‘chirmang va boshqalardan yordam so‘ramang. Kamera tekshiruvi yoqilgan bo‘lsa, kadrda faqat siz bo‘ling va ekranga qarang.",
+    "Работайте самостоятельно. Держите вкладку открытой, не делайте скриншоты, не копируйте ответы и не обращайтесь за помощью. Если проверка камерой включена, в кадре должно быть только ваше лицо, обращённое к экрану."
+  ],
+  "Camera frames stay on your device and are not recorded or uploaded. Position reminders are estimates, not evidence of misconduct, and do not affect your score.": [
+    "Kamera tasvirlari qurilmangizda qoladi: ular yozib olinmaydi va yuborilmaydi. Holat haqidagi eslatmalar taxminiy bo‘lib, qoidabuzarlik dalili hisoblanmaydi va bahongizga ta’sir qilmaydi.",
+    "Изображения с камеры остаются на устройстве, не записываются и не отправляются. Напоминания о положении лица приблизительны, не доказывают нарушение и не влияют на оценку."
+  ],
+  "Camera preview": [
+    "Kamera ko‘rinishi",
+    "Предпросмотр камеры"
+  ],
+  "Camera off": [
+    "Kamera o‘chiq",
+    "Камера выключена"
+  ],
+  "Enable camera checks": [
+    "Kamera tekshiruvini yoqish",
+    "Включить проверку камерой"
+  ],
+  "Camera checks are off": [
+    "Kamera tekshiruvi o‘chiq",
+    "Проверка камерой выключена"
+  ],
+  "Starting camera…": [
+    "Kamera yoqilmoqda…",
+    "Запуск камеры…"
+  ],
+  "Loading face checks…": [
+    "Yuz tekshiruvi yuklanmoqda…",
+    "Загрузка проверки лица…"
+  ],
+  "Stop camera": [
+    "Kamerani o‘chirish",
+    "Выключить камеру"
+  ],
+  "Camera checks active": [
+    "Kamera tekshiruvi yoqilgan",
+    "Проверка камерой включена"
+  ],
+  "Camera checks active · processed on this device": [
+    "Kamera tekshiruvi yoqilgan · tahlil shu qurilmada bajariladi",
+    "Проверка камерой включена · обработка на этом устройстве"
+  ],
+  "Face in view": [
+    "Yuz kadrda",
+    "Лицо в кадре"
+  ],
+  "Adjust your position": [
+    "Holatingizni to‘g‘rilang",
+    "Поправьте положение"
+  ],
+  "Keep your face visible in the camera.": [
+    "Yuzingiz kamerada ko‘rinib tursin.",
+    "Ваше лицо должно быть видно в камере."
+  ],
+  "Only the person taking the test should be in view.": [
+    "Kadrda faqat test topshiruvchi bo‘lishi kerak.",
+    "В кадре должен быть только участник теста."
+  ],
+  "Please face the screen and keep your head centred.": [
+    "Iltimos, ekranga qarang va boshingizni to‘g‘ri tuting.",
+    "Пожалуйста, смотрите на экран и держите голову прямо."
+  ],
+  "Position reminder · your answers are saved on this page": [
+    "Holat haqida eslatma · javoblaringiz shu sahifada saqlanmoqda",
+    "Напоминание о положении · ответы остаются на этой странице"
+  ],
+  "Camera checks are unavailable in this browser.": [
+    "Bu brauzerda kamera tekshiruvi ishlamaydi.",
+    "Проверка камерой недоступна в этом браузере."
+  ],
+  "Face model could not load. Try again.": [
+    "Yuz modeli yuklanmadi. Qayta urinib ko‘ring.",
+    "Не удалось загрузить модель лица. Попробуйте снова."
+  ],
+  "Face checks unavailable. Try restarting.": [
+    "Yuz tekshiruvi ishlamayapti. Qayta yoqing.",
+    "Проверка лица недоступна. Попробуйте перезапустить."
+  ],
+  "Camera disconnected": [
+    "Kamera uzildi",
+    "Камера отключена"
+  ],
+  "Camera access needed. Enable it in browser settings.": [
+    "Kameraga ruxsat kerak. Uni brauzer sozlamalarida yoqing.",
+    "Нужен доступ к камере. Разрешите его в настройках браузера."
+  ],
+  "Face checks unavailable. You can still complete the test.": [
+    "Yuz tekshiruvi ishlamayapti. Testni davom ettirishingiz mumkin.",
+    "Проверка лица недоступна. Вы можете продолжить тест."
+  ],
+  "Face checks stopped. Please restart the camera.": [
+    "Yuz tekshiruvi to‘xtadi. Kamerani qayta yoqing.",
+    "Проверка лица остановлена. Перезапустите камеру."
+  ],
+  "Assessment completed": [
+    "Test yakunlandi",
+    "Тест завершён"
+  ],
+  "Take your time": [
+    "Shoshilmang",
+    "Не торопитесь"
+  ],
+  "Submit answers": [
+    "Javoblarni yuborish",
+    "Отправить ответы"
+  ],
+  "Please answer all questions.": [
+    "Iltimos, barcha savollarga javob bering.",
+    "Пожалуйста, ответьте на все вопросы."
+  ],
+  "Result": [
+    "Natija",
+    "Результат"
+  ],
+  "Perfect score.": [
+    "Barcha javoblar to‘g‘ri.",
+    "Все ответы верны."
+  ],
+  "Review the correct answers below.": [
+    "To‘g‘ri javoblarni quyida ko‘ring.",
+    "Посмотрите правильные ответы ниже."
+  ],
+  "Your test is still here.": [
+    "Testingiz shu yerda.",
+    "Ваш тест на месте."
+  ],
+  "Return to this tab to continue independently.": [
+    "Mustaqil davom etish uchun shu sahifaga qayting.",
+    "Вернитесь на эту вкладку, чтобы продолжить самостоятельно."
+  ],
+  "Test not found": [
+    "Test topilmadi",
+    "Тест не найден"
+  ],
+  "Missing test ID.": [
+    "Test identifikatori ko‘rsatilmagan.",
+    "Не указан идентификатор теста."
+  ],
+  "Could not load test": [
+    "Testni yuklab bo‘lmadi",
+    "Не удалось загрузить тест"
+  ],
+  "Failed to load test": [
+    "Testni yuklab bo‘lmadi",
+    "Не удалось загрузить тест"
+  ],
+  "Failed to submit": [
+    "Javoblarni yuborib bo‘lmadi",
+    "Не удалось отправить ответы"
+  ],
+  "A little curiosity goes a long way": [
+    "Qiziqish bilimga yo‘l ochadi",
+    "Любопытство открывает новые возможности"
+  ],
+  "Your AI Studio": [
+    "Sizning AI studiyangiz",
+    "Ваша ИИ-студия"
+  ],
+  "Demo workspace · Sample responses": [
+    "Sinov maydoni · Namuna javoblar",
+    "Демо-пространство · Примеры ответов"
+  ],
+  "A focused space for questions, ideas and learning": [
+    "Savollar, g‘oyalar va bilim uchun qulay maydon",
+    "Пространство для вопросов, идей и учёбы"
+  ],
+  "Loading session...": [
+    "Seans yuklanmoqda...",
+    "Загрузка сеанса..."
+  ],
+  "Create questions": [
+    "Savollar yaratish",
+    "Создать вопросы"
+  ],
+  "New session": [
+    "Yangi seans",
+    "Новый сеанс"
+  ],
+  "Build a question set": [
+    "Savollar to‘plamini yarating",
+    "Создайте набор вопросов"
+  ],
+  "Four options. One answer. Ready for your review.": [
+    "To‘rtta variant. Bitta to‘g‘ri javob. Tekshirishga tayyor.",
+    "Четыре варианта. Один ответ. Готово к проверке."
+  ],
+  "Close": [
+    "Yopish",
+    "Закрыть"
+  ],
+  "Close question builder": [
+    "Savol yaratish oynasini yopish",
+    "Закрыть конструктор вопросов"
+  ],
+  "Topic or learning objective": [
+    "Mavzu yoki o‘quv maqsadi",
+    "Тема или учебная цель"
+  ],
+  "e.g. Correlation and linear regression": [
+    "Masalan: korrelyatsiya va chiziqli regressiya",
+    "Например: корреляция и линейная регрессия"
+  ],
+  "Difficulty": [
+    "Qiyinlik darajasi",
+    "Сложность"
+  ],
+  "Introductory": [
+    "Boshlang‘ich",
+    "Начальный"
+  ],
+  "Intermediate": [
+    "O‘rta",
+    "Средний"
+  ],
+  "Advanced": [
+    "Yuqori",
+    "Продвинутый"
+  ],
+  "Language": [
+    "Til",
+    "Язык"
+  ],
+  "English": [
+    "Inglizcha",
+    "Английский"
+  ],
+  "Uzbek": [
+    "O‘zbekcha",
+    "Узбекский"
+  ],
+  "Russian": [
+    "Ruscha",
+    "Русский"
+  ],
+  "Generate questions": [
+    "Savollarni yaratish",
+    "Сгенерировать вопросы"
+  ],
+  "Copy question set": [
+    "Savollarni nusxalash",
+    "Скопировать вопросы"
+  ],
+  "Review in test editor ↗": [
+    "Test muharririda tekshirish ↗",
+    "Проверить в редакторе теста ↗"
+  ],
+  "What shall we work on?": [
+    "Nima ustida ishlaymiz?",
+    "Над чем поработаем?"
+  ],
+  "Turn a question into understanding, or an idea into your next assessment.": [
+    "Savolga javob toping yoki g‘oyangizdan yangi test yarating.",
+    "Разберитесь в вопросе или превратите идею в новый тест."
+  ],
+  "Create a question set ↗": [
+    "Savollar to‘plamini yaratish ↗",
+    "Создать набор вопросов ↗"
+  ],
+  "Multiple choice, with an answer key": [
+    "Javob variantlari va to‘g‘ri javoblar bilan",
+    "Варианты ответов и ключ"
+  ],
+  "Make it make sense ↗": [
+    "Tushunib olaylik ↗",
+    "Разобраться в теме ↗"
+  ],
+  "Break down a difficult concept": [
+    "Murakkab tushunchani sodda anglang",
+    "Объяснить сложное простыми словами"
+  ],
+  "Plan my next step ↗": [
+    "Keyingi qadamni rejalash ↗",
+    "Спланировать следующий шаг ↗"
+  ],
+  "A focused study plan": [
+    "Aniq o‘qish rejasi",
+    "Продуманный план учёбы"
+  ],
+  "Practise together ↗": [
+    "Birga mashq qilamiz ↗",
+    "Практиковаться вместе ↗"
+  ],
+  "One question at a time": [
+    "Har safar bitta savol",
+    "По одному вопросу за раз"
+  ],
+  "Start a conversation. This session remembers context until you reset it.": [
+    "Suhbatni boshlang. Seans yangilanmaguncha suhbat mazmuni esda qoladi.",
+    "Начните разговор. Контекст сохраняется, пока вы не сбросите сеанс."
+  ],
+  "Ask anything about this website, tests, or upload a document...": [
+    "Sayt yoki testlar haqida so‘rang yoki hujjat yuklang...",
+    "Задайте вопрос о сайте, тестах или загрузите документ..."
+  ],
+  "Send": [
+    "Yuborish",
+    "Отправить"
+  ],
+  "Stop": [
+    "To‘xtatish",
+    "Остановить"
+  ],
+  "Upload document": [
+    "Hujjat yuklash",
+    "Загрузить документ"
+  ],
+  "No document in session": [
+    "Seansda hujjat yo‘q",
+    "В сеансе нет документа"
+  ],
+  "Copy": [
+    "Nusxalash",
+    "Копировать"
+  ],
+  "Copied": [
+    "Nusxalandi",
+    "Скопировано"
+  ],
+  "Preparing your question set…": [
+    "Savollar to‘plami tayyorlanmoqda…",
+    "Подготовка набора вопросов…"
+  ],
+  "Generation failed": [
+    "Savollar yaratilmadi",
+    "Не удалось создать вопросы"
+  ],
+  "Demo: these are sample econometrics questions. Sign in with a real account for generation on your topic.": [
+    "Sinov rejimi: bular ekonometrika bo‘yicha namuna savollar. O‘z mavzungizda savollar yaratish uchun haqiqiy hisob bilan kiring.",
+    "Демо: это примеры вопросов по эконометрике. Для создания вопросов по вашей теме войдите с настоящим аккаунтом."
+  ],
+  "Ready for review. Check the questions and answer key before sharing.": [
+    "Tekshirishga tayyor. Ulashishdan oldin savollar va to‘g‘ri javoblarni tekshiring.",
+    "Готово к проверке. Перед публикацией проверьте вопросы и ключ ответов."
+  ],
+  "Question set copied.": [
+    "Savollar to‘plami nusxalandi.",
+    "Набор вопросов скопирован."
+  ],
+  "Copy unavailable. You can still review the questions here.": [
+    "Nusxalash ishlamadi. Savollarni shu yerda ko‘rishingiz mumkin.",
+    "Копирование недоступно. Вы можете просмотреть вопросы здесь."
+  ],
+  "Teacher access is required to create a test.": [
+    "Test yaratish uchun o‘qituvchi huquqi kerak.",
+    "Для создания теста нужны права преподавателя."
+  ],
+  "Start a new session? Current session context will be cleared.": [
+    "Yangi seans boshlansinmi? Hozirgi suhbat mazmuni tozalanadi.",
+    "Начать новый сеанс? Текущий контекст будет очищен."
+  ],
+  "New session started.": [
+    "Yangi seans boshlandi.",
+    "Новый сеанс начат."
+  ],
+  "Uploading document...": [
+    "Hujjat yuklanmoqda...",
+    "Загрузка документа..."
+  ],
+  "Upload failed": [
+    "Hujjat yuklanmadi",
+    "Не удалось загрузить документ"
+  ],
+  "Performing website actions...": [
+    "Saytdagi amallar bajarilmoqda...",
+    "Выполнение действий на сайте..."
+  ],
+  "Actions completed.": [
+    "Amallar bajarildi.",
+    "Действия выполнены."
+  ],
+  "Trying fallback...": [
+    "Boshqa usul sinalmoqda...",
+    "Пробуем другой вариант..."
+  ],
+  "Stopped.": [
+    "To‘xtatildi.",
+    "Остановлено."
+  ],
+  "AI request failed": [
+    "AI so‘rovini bajarib bo‘lmadi",
+    "Не удалось выполнить запрос к ИИ"
+  ],
+  "Failed to load AI assistant": [
+    "AI yordamchini yuklab bo‘lmadi",
+    "Не удалось загрузить ИИ-помощника"
+  ],
+  "Administration · Eco SamISI": [
+    "Boshqaruv · Eco SamISI",
+    "Администрирование · Eco SamISI"
+  ],
+  "A well-run learning space.": [
+    "Ta’lim maydonini boshqaring.",
+    "Порядок в учебном пространстве."
+  ],
+  "Bot token": [
+    "Bot tokeni",
+    "Токен бота"
+  ],
+  "Set the Telegram bot token used to verify logins. The token value is never shown back after saving.": [
+    "Kirishni tekshirish uchun Telegram bot tokenini kiriting. Saqlangandan so‘ng token ko‘rsatilmaydi.",
+    "Укажите токен Telegram-бота для проверки входа. После сохранения токен не отображается."
+  ],
+  "Paste bot token": [
+    "Bot tokenini kiriting",
+    "Вставьте токен бота"
+  ],
+  "Save token": [
+    "Tokenni saqlash",
+    "Сохранить токен"
+  ],
+  "AI API": [
+    "AI API",
+    "API ИИ"
+  ],
+  "Configure AI providers used by the app. API keys are never shown back after saving.": [
+    "Ilova foydalanadigan AI xizmatlarini sozlang. Saqlangandan so‘ng API kalitlari ko‘rsatilmaydi.",
+    "Настройте ИИ-провайдеров приложения. После сохранения API-ключи не отображаются."
+  ],
+  "Active provider": [
+    "Faol xizmat",
+    "Активный провайдер"
+  ],
+  "Plan": [
+    "Tarif",
+    "Тариф"
+  ],
+  "Free": [
+    "Bepul",
+    "Бесплатный"
+  ],
+  "Paid": [
+    "Pulli",
+    "Платный"
+  ],
+  "Model override (optional)": [
+    "Boshqa model (ixtiyoriy)",
+    "Другая модель (необязательно)"
+  ],
+  "Leave empty to use plan default": [
+    "Standart model uchun bo‘sh qoldiring",
+    "Оставьте пустым для модели по умолчанию"
+  ],
+  "OpenRouter API key": [
+    "OpenRouter API kaliti",
+    "API-ключ OpenRouter"
+  ],
+  "Groq API key": [
+    "Groq API kaliti",
+    "API-ключ Groq"
+  ],
+  "Paste OpenRouter key": [
+    "OpenRouter kalitini kiriting",
+    "Вставьте ключ OpenRouter"
+  ],
+  "Paste Groq key": [
+    "Groq kalitini kiriting",
+    "Вставьте ключ Groq"
+  ],
+  "Session duration (min)": [
+    "Seans davomiyligi (daqiqa)",
+    "Длительность сеанса (мин)"
+  ],
+  "Daily request limit": [
+    "Kunlik so‘rovlar limiti",
+    "Дневной лимит запросов"
+  ],
+  "Save AI settings": [
+    "AI sozlamalarini saqlash",
+    "Сохранить настройки ИИ"
+  ],
+  "Admin IDs": [
+    "Administrator IDlari",
+    "ID администраторов"
+  ],
+  "Users with these Telegram IDs can access this page.": [
+    "Ushbu Telegram IDli foydalanuvchilar bu sahifaga kira oladi.",
+    "Пользователи с этими Telegram ID имеют доступ к странице."
+  ],
+  "Add Telegram ID": [
+    "Telegram ID qo‘shish",
+    "Добавить Telegram ID"
+  ],
+  "e.g. 123456789": [
+    "Masalan: 123456789",
+    "Например: 123456789"
+  ],
+  "Add admin": [
+    "Administrator qo‘shish",
+    "Добавить администратора"
+  ],
+  "Teachers": [
+    "O‘qituvchilar",
+    "Преподаватели"
+  ],
+  "Users with these Telegram IDs can create and manage tests.": [
+    "Ushbu Telegram IDli foydalanuvchilar test yaratishi va boshqarishi mumkin.",
+    "Пользователи с этими Telegram ID могут создавать тесты и управлять ими."
+  ],
+  "Add teacher": [
+    "O‘qituvchi qo‘shish",
+    "Добавить преподавателя"
+  ],
+  "Identified users": [
+    "Ro‘yxatdan o‘tganlar",
+    "Зарегистрированные пользователи"
+  ],
+  "Users who signed in through Telegram are stored in the database.": [
+    "Telegram orqali kirgan foydalanuvchilar bazada saqlanadi.",
+    "Пользователи, вошедшие через Telegram, сохраняются в базе данных."
+  ],
+  "Last seen": [
+    "Oxirgi faollik",
+    "Последняя активность"
+  ],
+  "Role": [
+    "Rol",
+    "Роль"
+  ],
+  "No users have signed in yet.": [
+    "Hozircha hech kim kirmagan.",
+    "Пока никто не вошёл."
+  ],
+  "AI usage": [
+    "AI ishlatilishi",
+    "Использование ИИ"
+  ],
+  "Recent AI requests and token consumption.": [
+    "So‘nggi AI so‘rovlari va tokenlar sarfi.",
+    "Последние запросы к ИИ и расход токенов."
+  ],
+  "Time": [
+    "Vaqt",
+    "Время"
+  ],
+  "Provider": [
+    "Xizmat",
+    "Провайдер"
+  ],
+  "Model": [
+    "Model",
+    "Модель"
+  ],
+  "Tokens": [
+    "Tokenlar",
+    "Токены"
+  ],
+  "No AI usage yet.": [
+    "Hozircha AI so‘rovlari yo‘q.",
+    "Запросов к ИИ пока нет."
+  ],
+  "AI runs": [
+    "AI amallari",
+    "Действия ИИ"
+  ],
+  "Recent assistant executions and errors.": [
+    "Yordamchining so‘nggi amallari va xatolari.",
+    "Последние действия помощника и ошибки."
+  ],
+  "Status": [
+    "Holat",
+    "Статус"
+  ],
+  "Instruction": [
+    "Ko‘rsatma",
+    "Инструкция"
+  ],
+  "No AI runs yet.": [
+    "Hozircha AI amallari yo‘q.",
+    "Действий ИИ пока нет."
+  ],
+  "BOT_TOKEN is not configured.": [
+    "BOT_TOKEN sozlanmagan.",
+    "BOT_TOKEN не настроен."
+  ],
+  "BOT_TOKEN is configured from environment variables.": [
+    "BOT_TOKEN muhit o‘zgaruvchilarida sozlangan.",
+    "BOT_TOKEN задан в переменных окружения."
+  ],
+  "BOT_TOKEN is configured in the database.": [
+    "BOT_TOKEN bazada sozlangan.",
+    "BOT_TOKEN задан в базе данных."
+  ],
+  "Remove your own admin access? You will lose access to this page.": [
+    "O‘zingizning administrator huquqingiz olib tashlansinmi? Bu sahifaga kira olmay qolasiz.",
+    "Удалить ваши права администратора? Вы потеряете доступ к этой странице."
+  ],
+  "Failed to load admin page.": [
+    "Boshqaruv sahifasini yuklab bo‘lmadi.",
+    "Не удалось загрузить панель администратора."
+  ],
+  "Failed to load session": [
+    "Seansni yuklab bo‘lmadi",
+    "Не удалось загрузить сеанс"
+  ],
+  "Login failed": [
+    "Kirish amalga oshmadi",
+    "Не удалось войти"
+  ],
+  "Telegram Mini App login failed": [
+    "Telegram Mini App orqali kirib bo‘lmadi",
+    "Не удалось войти через Telegram Mini App"
+  ],
+  "Could not start preview": [
+    "Sinov rejimini boshlab bo‘lmadi",
+    "Не удалось запустить демо"
+  ],
+  "Failed to initialize": [
+    "Ishga tushirib bo‘lmadi",
+    "Не удалось запустить"
+  ],
+  "Request failed": [
+    "So‘rov bajarilmadi",
+    "Не удалось выполнить запрос"
+  ],
+  "Could not save your name": [
+    "Ismingizni saqlab bo‘lmadi",
+    "Не удалось сохранить имя"
+  ],
+  "Enter your full name (2–100 characters).": [
+    "Ism va familiyangizni kiriting (2–100 belgi).",
+    "Введите полное имя (2–100 символов)."
+  ],
+  "Enter a valid full name (2–100 characters).": [
+    "To‘g‘ri ism va familiya kiriting (2–100 belgi).",
+    "Введите корректное полное имя (2–100 символов)."
+  ],
+  "Enter a topic between 3 and 500 characters.": [
+    "Mavzuni 3–500 belgi bilan kiriting.",
+    "Введите тему длиной от 3 до 500 символов."
+  ],
+  "Choose between 1 and 15 questions.": [
+    "1 tadan 15 tagacha savol tanlang.",
+    "Выберите от 1 до 15 вопросов."
+  ],
+  "The assistant returned an invalid question set. Please try again.": [
+    "Yordamchi noto‘g‘ri savollar to‘plamini qaytardi. Qayta urinib ko‘ring.",
+    "Помощник вернул некорректный набор вопросов. Попробуйте снова."
+  ],
+  "The assistant returned an incomplete question set. Please try again.": [
+    "Yordamchi to‘liq bo‘lmagan savollarni qaytardi. Qayta urinib ko‘ring.",
+    "Помощник вернул неполный набор вопросов. Попробуйте снова."
+  ],
+  "The assistant returned an invalid answer option. Please try again.": [
+    "Yordamchi noto‘g‘ri javob variantini qaytardi. Qayta urinib ko‘ring.",
+    "Помощник вернул некорректный вариант ответа. Попробуйте снова."
+  ],
+  "Daily AI limit reached. Try again later.": [
+    "Kunlik AI limiti tugadi. Keyinroq urinib ko‘ring.",
+    "Дневной лимит ИИ исчерпан. Попробуйте позже."
+  ],
+  "Generation timed out. Try a smaller question set.": [
+    "Savol yaratish vaqti tugadi. Kamroq savol bilan sinang.",
+    "Время генерации истекло. Попробуйте меньше вопросов."
+  ],
+  "Add an AI provider key in Administration to generate questions.": [
+    "Savol yaratish uchun boshqaruv bo‘limida AI kalitini kiriting.",
+    "Для генерации вопросов добавьте API-ключ в разделе администрирования."
+  ],
+  "Interface language": [
+    "Sayt tili",
+    "Язык интерфейса"
+  ],
+  "SamISI institute logo": [
+    "SamISI logotipi",
+    "Логотип СамИЭС"
+  ],
+  "Telegram profile photo": [
+    "Telegram profil rasmi",
+    "Фото профиля Telegram"
+  ],
+  "assessments": [
+    "ta test",
+    "тестов"
+  ],
+  "questions": [
+    "ta savol",
+    "вопросов"
+  ],
+  "Preview": [
+    "Sinov",
+    "Демо"
+  ],
+  "Demo": [
+    "Sinov",
+    "Демо"
+  ],
+  "Sample responses": [
+    "Namuna javoblar",
+    "Примеры ответов"
+  ],
+  "Explain correlation and regression with a simple example.": [
+    "Korrelyatsiya va regressiyani sodda misol bilan tushuntiring.",
+    "Объясните корреляцию и регрессию на простом примере."
+  ],
+  "Help me make a study plan. Ask about my subject and available time.": [
+    "O‘qish rejasini tuzishga yordam bering. Fan va bo‘sh vaqtim haqida so‘rang.",
+    "Помогите составить план учёбы. Спросите о предмете и свободном времени."
+  ],
+  "Help me review a topic. Ask me one practice question at a time and explain each answer.": [
+    "Mavzuni takrorlashga yordam bering. Har safar bitta mashq savoli bering va javobni tushuntiring.",
+    "Помогите повторить тему. Задавайте по одному вопросу и объясняйте каждый ответ."
+  ],
+  "Error": [
+    "Xato",
+    "Ошибка"
+  ],
+  "Could not save name": [
+    "Ismni saqlab bo‘lmadi",
+    "Не удалось сохранить имя"
+  ],
+  "Enter a valid numeric Telegram ID.": [
+    "Raqamlardan iborat Telegram ID kiriting.",
+    "Введите числовой Telegram ID."
+  ],
+  "Telegram ID is required.": [
+    "Telegram ID kiriting.",
+    "Введите Telegram ID."
+  ],
+  "Bot token is required.": [
+    "Bot tokenini kiriting.",
+    "Введите токен бота."
+  ],
+  "This action is unavailable in the local design preview. Sample tests can be edited in the Teacher panel.": [
+    "Bu amal sinov rejimida ishlamaydi. Namuna testlarni o‘qituvchi bo‘limida tahrirlashingiz mumkin.",
+    "Это действие недоступно в демо. Пробные тесты можно редактировать в кабинете преподавателя."
+  ],
+  "Preview expired. Open the home page and start a new preview.": [
+    "Sinov seansi tugadi. Asosiy sahifadan yangi seans boshlang.",
+    "Демо-сеанс истёк. Откройте главную страницу и запустите новый."
+  ],
+  "Daily AI usage limit reached. Try again later.": [
+    "Kunlik AI limiti tugadi. Keyinroq urinib ko‘ring.",
+    "Дневной лимит ИИ исчерпан. Попробуйте позже."
+  ],
+  "No AI API key configured. Add an OpenRouter or Groq key in the admin panel.": [
+    "AI API kaliti sozlanmagan. Boshqaruv bo‘limida OpenRouter yoki Groq kalitini kiriting.",
+    "API-ключ ИИ не настроен. Добавьте ключ OpenRouter или Groq в панели администратора."
+  ],
+  "This is a sample response for the design preview. You can explore the Teacher panel, edit a sample test, or try room DEMO01. Live AI responses are available after signing in with a real account.": [
+    "Bu dizaynni sinash uchun namuna javob. O‘qituvchi bo‘limida namuna testni tahrirlashingiz yoki DEMO01 xonasini sinashingiz mumkin. Haqiqiy AI javoblari uchun o‘z hisobingiz bilan kiring.",
+    "Это пример ответа для демонстрации. Вы можете отредактировать пробный тест в кабинете преподавателя или открыть комнату DEMO01. Чтобы получать настоящие ответы ИИ, войдите со своим аккаунтом."
+  ],
+  "Question builder": [
+    "Savol yaratish oynasi",
+    "Конструктор вопросов"
+  ]
+};

@@ -63,6 +63,12 @@
     .divider { height:1px; background:rgba(250,249,245,.12); margin:20px 0; }
     @media (max-width:720px) { .opt-row { grid-template-columns:24px 1fr; } .opt-row button { grid-column:2; justify-self:start; } }
   </style>
+  <link rel="icon" type="image/webp" href="/assets/samisi-logo.webp">
+  <link rel="apple-touch-icon" href="/assets/samisi-logo.webp">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/translations.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/app-shell.js" defer></script>
 </head>
 <body>
   <div class="page">
@@ -84,8 +90,8 @@
     </nav>
 
     <section class="hero">
-      <p class="eyebrow">Teacher</p>
-      <h1>Create and manage tests</h1>
+      <p class="eyebrow">Assessment workspace</p>
+      <h1>Good questions. Better learning.</h1>
       <p class="lead" id="status">Checking access...</p>
       <p id="access-message" class="error hidden"></p>
     </section>
@@ -96,7 +102,7 @@
           <div><h2 style="margin-bottom:4px;">Your tests</h2><p class="muted" style="margin:0;">Create tests with questions and answer options.</p></div>
           <button class="primary" id="new-test-btn" type="button">New test</button>
         </div>
-        <div id="tests-list" class="test-list"></div>
+        <div id="test-stats" class="stats-strip" style="padding:0 0 20px"></div><div id="tests-list" class="test-list"></div>
         <p id="no-tests" class="muted hidden">No tests yet.</p>
       </div>
 
@@ -129,11 +135,11 @@
       const menu=document.getElementById('account-menu'); const btn=document.getElementById('avatar-btn');
       const aiLink=document.getElementById('menu-ai');
       if(!user){ menu.classList.remove('visible'); if(aiLink) aiLink.classList.add('hidden'); return; }
-      const full=[user.firstName,user.lastName].filter(Boolean).join(' ')||user.username||'User';
-      const initial=(user.firstName||user.username||'?').trim().charAt(0).toUpperCase();
+      const full=user.fullName || [user.firstName,user.lastName].filter(Boolean).join(' ')||user.username||'User';
+      const initial=(user.fullName||user.firstName||'?').trim().charAt(0).toUpperCase();
       btn.innerHTML = user.photoUrl ? `<img src="${escapeHtml(user.photoUrl)}" alt="${escapeHtml(full)}">` : `<span>${escapeHtml(initial)}</span>`;
       document.getElementById('menu-name').textContent=full;
-      document.getElementById('menu-username').textContent=user.username ? '@'+user.username : 'ID '+user.telegramId;
+      document.getElementById('menu-username').textContent=user.isAdmin ? 'Administrator' : user.isTeacher ? 'Teacher' : 'Student';
       document.getElementById('menu-admin').classList.toggle('hidden', !user.isAdmin);
       document.getElementById('menu-teacher').classList.toggle('hidden', !(user.isTeacher || user.isAdmin));
       if (aiLink) aiLink.classList.remove('hidden');
@@ -150,15 +156,17 @@
       const list = document.getElementById('tests-list');
       const noTests = document.getElementById('no-tests');
       list.innerHTML = '';
+      document.getElementById('test-stats').innerHTML = '<span><strong>' + tests.length + '</strong> assessments</span><span><strong>' + tests.reduce((n,t)=>n+(t.questions||[]).length,0) + '</strong> questions</span>';
       noTests.classList.toggle('hidden', tests.length > 0);
       tests.forEach((test) => {
         const item = document.createElement('div');
         item.className = 'test-item';
-        const title = document.createElement('h3'); title.textContent = test.title || 'Untitled';
+        const title = document.createElement('h3'); title.dataset.userContent=''; title.textContent = test.title || 'Untitled';
         const meta = document.createElement('div'); meta.className = 'test-meta';
+        meta.dataset.timestamp = test.updatedAt||test.createdAt; meta.dataset.questionCount=(test.questions||[]).length; meta.dataset.room=test.roomId||'';
         const roomLabel = test.roomId ? ` · Room ID: ${test.roomId}` : '';
-        meta.textContent = `${(test.questions||[]).length} question(s)${roomLabel} · Updated ${new Date(test.updatedAt||test.createdAt).toLocaleString()}`;
-        const desc = document.createElement('p'); desc.className = 'muted'; desc.style.marginBottom = '12px'; desc.textContent = test.description || 'No description.';
+        meta.textContent = `${(test.questions||[]).length} question(s)${roomLabel} · Updated ${new Date(test.updatedAt||test.createdAt).toLocaleString(window.I18n.locale)}`;
+        const desc = document.createElement('p'); desc.dataset.userContent=''; desc.className = 'muted'; desc.style.marginBottom = '12px'; desc.textContent = test.description || 'No description.';
         const row = document.createElement('div'); row.className = 'row';
         const roomBox = document.createElement('div');
         roomBox.className = 'room-code-box';
@@ -172,7 +180,8 @@
           try { await api('/api/teacher/tests/' + encodeURIComponent(test._id), { method:'DELETE' }); await loadTests(); if (editingId===test._id) closeEditor(); }
           catch(e){ alert(e.message); }
         });
-        row.append(roomBox, edit, del);
+        const preview = document.createElement('a'); preview.className='btn small-btn'; preview.textContent='Open test ↗'; preview.href='/test.html?room='+encodeURIComponent(test.roomId||test._id);
+        row.append(roomBox, preview, edit, del);
         item.append(title, meta, desc, row);
         list.appendChild(item);
       });
@@ -342,9 +351,12 @@
           accessMessage.textContent = 'This Telegram account is not assigned as a teacher.';
           accessMessage.classList.remove('hidden'); return;
         }
-        status.textContent = `Signed in as ${[currentUser.firstName,currentUser.lastName].filter(Boolean).join(' ') || currentUser.username || currentUser.telegramId}.`;
+        status.textContent = `Signed in as ${currentUser.fullName || [currentUser.firstName,currentUser.lastName].filter(Boolean).join(' ') || currentUser.username || currentUser.telegramId}.`;
         document.getElementById('teacher-content').classList.remove('hidden');
         await loadTests();
+        if (new URLSearchParams(location.search).get('draft') === 'ai') {
+          try { const draft = JSON.parse(sessionStorage.getItem('samisi-question-draft') || 'null'); if(draft && draft.userId === currentUser.telegramId && Date.now()-draft.createdAt < 3600000) { openEditor(draft.test); sessionStorage.removeItem('samisi-question-draft'); document.getElementById('editor-title').textContent = 'Review AI questions'; } } catch {}
+        }
       } catch (e) {
         status.textContent = 'Failed to load teacher page.';
         accessMessage.textContent = e.message; accessMessage.classList.remove('hidden');

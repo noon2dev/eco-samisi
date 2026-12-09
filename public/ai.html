@@ -56,6 +56,12 @@
     .empty { color: var(--muted); text-align: center; padding: 48px 16px; font-size: 15px; }
     @media (max-width: 720px) { .page { padding: 16px; } .chat-card { padding: 14px; min-height: 65vh; } .composer-row { flex-direction: column; align-items: stretch; } .actions { width: 100%; } }
   </style>
+  <link rel="icon" type="image/webp" href="/assets/samisi-logo.webp">
+  <link rel="apple-touch-icon" href="/assets/samisi-logo.webp">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/translations.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/app-shell.js" defer></script>
 </head>
 <body>
   <div class="page">
@@ -68,14 +74,20 @@
     </nav>
     <div class="header">
       <div>
-        <h1>AI Assistant</h1>
+        <p class="eyebrow">A little curiosity goes a long way</p><h1>Your AI Studio</h1>
         <div class="sub" id="session-info">Loading session...</div>
       </div>
       <div class="actions">
-        <button id="reset-btn" type="button">New session</button>
+        <button id="open-question-builder" class="primary" type="button">Create questions</button><button id="reset-btn" type="button">New session</button>
       </div>
     </div>
 
+    <section id="question-builder" class="generator-panel hidden" aria-label="Question builder">
+      <div class="row" style="display:flex;justify-content:space-between;gap:12px;margin-bottom:12px"><div><h2 style="margin:0 0 3px">Build a question set</h2><p class="muted" style="margin:0">Four options. One answer. Ready for your review.</p></div><button id="close-question-builder" type="button" aria-label="Close question builder">Close</button></div>
+      <div class="generator-fields"><div><label for="question-topic">Topic or learning objective</label><input id="question-topic" maxlength="500" placeholder="e.g. Correlation and linear regression"></div><div><label for="question-count">Questions</label><input id="question-count" type="number" min="1" max="15" value="5"></div></div>
+      <div class="generator-actions"><div><label for="question-difficulty">Difficulty</label><select id="question-difficulty"><option>Introductory</option><option selected>Intermediate</option><option>Advanced</option></select></div><div><label for="question-language">Language</label><select id="question-language"><option>English</option><option>Uzbek</option><option>Russian</option></select></div><button id="generate-questions" type="button" class="primary" style="align-self:end">Generate questions</button></div>
+      <div id="generator-status" class="status" role="status" aria-live="polite"></div><div id="generated-questions" class="generator-output"></div><div id="generator-actions" class="generator-actions hidden"><button id="copy-questions" type="button">Copy question set</button><button id="use-question-draft" type="button" class="primary">Review in test editor ↗</button></div>
+    </section>
     <div class="layout">
       <section class="chat-card">
         <div class="messages" id="messages"><div class="empty">Start a conversation. This session remembers context until you reset it.</div></div>
@@ -96,6 +108,7 @@
     </div>
   </div>
 
+  <script src="/question-builder.js" defer></script>
   <script src="/agent-actions.js"></script>
   <script>
     let currentSession = null;
@@ -110,6 +123,7 @@
     }
 
     function renderMarkdown(text) {
+      if (!window.marked || !window.DOMPurify) { const node = document.createElement('div'); node.textContent = String(text || ''); return node.innerHTML; }
       const html = marked.parse(String(text || ''), { breaks: true });
       return DOMPurify.sanitize(html);
     }
@@ -123,7 +137,7 @@
       const wrap = document.getElementById('messages');
       wrap.innerHTML = '';
       if (!messages.length) {
-        wrap.innerHTML = '<div class="empty">Start a conversation. This session remembers context until you reset it.</div>';
+        wrap.innerHTML = '<div class="empty">'+(window.SamisiFace || '')+'<h2>What shall we work on?</h2><p>Turn a question into understanding, or an idea into your next assessment.</p><div class="prompt-grid"><button type="button" data-prompt="questions"><strong>Create a question set ↗</strong>Multiple choice, with an answer key</button><button type="button" data-prompt="Explain correlation and regression with a simple example."><strong>Make it make sense ↗</strong>Break down a difficult concept</button><button type="button" data-prompt="Help me make a study plan. Ask about my subject and available time."><strong>Plan my next step ↗</strong>A focused study plan</button><button type="button" data-prompt="Help me review a topic. Ask me one practice question at a time and explain each answer."><strong>Practise together ↗</strong>One question at a time</button></div></div>';
         return;
       }
       for (const msg of messages) {
@@ -134,7 +148,7 @@
         if (msg.role === 'user') {
           bubble.textContent = msg.content || '';
         } else {
-          bubble.innerHTML = renderMarkdown(stripSiteActions(msg.content || ''));
+          bubble.innerHTML = renderMarkdown(stripSiteActions(currentUser?.isPreview ? window.I18n.t(msg.content || '') : msg.content || ''));
         }
         row.appendChild(bubble);
         const meta = document.createElement('div');
@@ -148,7 +162,7 @@
           copy.textContent = 'Copy';
           copy.style.height = '28px'; copy.style.padding = '0 10px'; copy.style.fontSize = '12px'; copy.style.marginRight = '8px';
           copy.addEventListener('click', async () => {
-            try { await navigator.clipboard.writeText(msg.content || ''); copy.textContent = 'Copied'; setTimeout(() => copy.textContent = 'Copy', 1200); } catch {}
+            try { await navigator.clipboard.writeText(currentUser?.isPreview ? window.I18n.t(msg.content || '') : msg.content || ''); copy.textContent = 'Copied'; setTimeout(() => copy.textContent = 'Copy', 1200); } catch {}
           });
           meta.appendChild(copy);
         }
@@ -177,7 +191,7 @@
     async function loadSession() {
       const data = await api('/api/ai/session');
       currentSession = data.session;
-      document.getElementById('session-info').textContent = `Single active session · ${data.config.provider} · ${data.config.tier} · ${data.config.model}`;
+      document.getElementById('session-info').textContent = data.config.tier === 'preview' ? 'Demo workspace · Sample responses' : 'A focused space for questions, ideas and learning';
       document.getElementById('file-label').textContent = data.session.documentName ? `Document: ${data.session.documentName}` : 'No document in session';
     }
 
@@ -253,7 +267,7 @@
         const res = await fetch('/api/ai/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, pageContext: location.pathname }),
+          body: JSON.stringify({ message: text, pageContext: location.pathname, language: window.I18n.aiLanguage }),
           signal: abortController.signal,
         });
         if (!res.ok) {

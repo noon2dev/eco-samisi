@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Telegram Identification</title>
+  <title>Your workspace · Eco SamISI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -304,6 +304,12 @@
       .info-grid { grid-template-columns: 1fr; }
     }
   </style>
+  <link rel="icon" type="image/webp" href="/assets/samisi-logo.webp">
+  <link rel="apple-touch-icon" href="/assets/samisi-logo.webp">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/translations.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/app-shell.js" defer></script>
 </head>
 <body>
   <div class="page">
@@ -331,8 +337,12 @@
 
     <section class="hero-single">
       <div class="panel" id="identify">
-        <p class="panel-label">Identification</p>
-        <h2>Your Telegram profile</h2>
+        <p class="panel-label">Your learning workspace</p>
+        <h2 id="workspace-title">A clearer path to learning.</h2><p id="workspace-intro">Join a test, build something new, or work through an idea with your AI assistant.</p><div id="workspace-cards" class="workspace-grid hidden"><a class="workspace-card" href="/ai.html"><span class="card-icon">AI</span><strong>Your study partner</strong><span>Explore ideas, explain concepts and create questions.</span><span class="card-arrow">Open AI Studio ↗</span></a><a class="workspace-card" href="#room-join"><span class="card-icon">01</span><strong>Join a test</strong><span>Have a room code? Your next challenge starts here.</span><span class="card-arrow">Enter room code ↘</span></a><a class="workspace-card hidden" data-teacher-only href="/teacher.html"><span class="card-icon">02</span><strong>Build an assessment</strong><span>Create, refine and share tests with your students.</span><span class="card-arrow">Manage tests ↗</span></a><a class="workspace-card hidden" data-admin-only href="/admin.html"><span class="card-icon">03</span><strong>Manage your space</strong><span>People, permissions and assistant settings.</span><span class="card-arrow">Administration ↗</span></a></div>
+        <div id="preview-entry" class="hidden" style="margin-bottom:24px">
+          <p>Explore all screens with a sample account. Preview changes stay in this session.</p>
+          <button id="preview-login" type="button" class="button button-primary">Explore as test user</button>
+        </div>
         <div id="telegram-login"></div>
         <div id="error" class="error" aria-live="polite"></div>
 
@@ -344,17 +354,17 @@
               <div class="username" id="profile-username"></div>
             </div>
           </div>
-          <dl>
-            <dt>Telegram ID</dt><dd id="profile-id"></dd>
-            <dt>First name</dt><dd id="profile-first"></dd>
-            <dt>Last name</dt><dd id="profile-last"></dd>
-            <dt>Auth date</dt><dd id="profile-auth-date"></dd>
-          </dl>
+          <form id="profile-form" class="profile-settings">
+            <label for="full-name">Your full name</label>
+            <p>This is the name shown across your workspace. Your Telegram username stays out of public-facing profiles.</p>
+            <div class="profile-name-row"><input id="full-name" name="fullName" autocomplete="name" minlength="2" maxlength="100" required placeholder="First name and surname"><button class="button button-secondary" type="submit" id="save-profile">Save name</button></div>
+            <div id="profile-feedback" class="status" role="status" aria-live="polite"></div>
+          </form>
           <div id="room-join" class="room-join hidden">
-            <label for="room-code-input" class="room-label">Join a test</label>
+            <label for="room-code-input" class="room-label">Ready to join?</label><p class="room-help">Enter the room code shared by your teacher.</p>
             <div class="room-row">
-              <input id="room-code-input" type="text" placeholder="Enter room code" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters">
-              <button id="join-room-btn" type="button" class="button button-primary">Join</button>
+              <input id="room-code-input" type="text" placeholder="e.g. DEMO01" maxlength="12" autocomplete="off" spellcheck="false" autocapitalize="characters">
+              <button id="join-room-btn" type="button" class="button button-primary">Enter room ↗</button>
             </div>
             <div id="room-error" class="error" aria-live="polite"></div>
           </div>
@@ -401,8 +411,8 @@
         return;
       }
 
-      const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || 'User';
-      const initial = (user.firstName || user.username || '?').trim().charAt(0).toUpperCase();
+      const fullName = user.fullName || [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || 'User';
+      const initial = (user.fullName || user.firstName || '?').trim().charAt(0).toUpperCase();
       btn.innerHTML = '';
       if (user.photoUrl) {
         const img = document.createElement('img');
@@ -416,7 +426,7 @@
       }
 
       document.getElementById('menu-name').textContent = fullName;
-      document.getElementById('menu-username').textContent = user.username ? '@' + user.username : 'ID ' + user.telegramId;
+      document.getElementById('menu-username').textContent = user.isAdmin ? 'Administrator' : user.isTeacher ? 'Teacher' : 'Student';
       adminLink.classList.toggle('hidden', !user.isAdmin);
       document.getElementById('menu-teacher').classList.toggle('hidden', !(user.isTeacher || user.isAdmin));
       document.getElementById('menu-ai').classList.remove('hidden');
@@ -425,6 +435,9 @@
 
     function renderProfile(user) {
       currentUser = user;
+      window.dispatchEvent(new CustomEvent('samisi:user', {detail:user}));
+      document.getElementById('workspace-cards').classList.toggle('hidden', !user);
+      if (user) { document.getElementById('workspace-title').textContent = 'Welcome back, ' + (user.fullName || [user.firstName,user.lastName].filter(Boolean).join(' ') || 'there') + '.'; document.querySelectorAll('[data-teacher-only]').forEach(el=>el.classList.toggle('hidden', !(user.isTeacher||user.isAdmin))); document.querySelectorAll('[data-admin-only]').forEach(el=>el.classList.toggle('hidden', !user.isAdmin)); }
       const profile = document.getElementById('profile');
       const avatarWrap = document.getElementById('avatar-wrap');
       avatarWrap.innerHTML = '';
@@ -443,32 +456,31 @@
       } else {
         const placeholder = document.createElement('div');
         placeholder.className = 'avatar-placeholder';
-        const initial = (user.firstName || user.username || '?').trim().charAt(0).toUpperCase();
+        const initial = (user.fullName || user.firstName || '?').trim().charAt(0).toUpperCase();
         placeholder.textContent = initial;
         avatarWrap.appendChild(placeholder);
       }
 
-      const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ');
+      const fullName = user.fullName || [user.firstName, user.lastName].filter(Boolean).join(' ');
       document.getElementById('profile-name').textContent = fullName || 'Unknown user';
-      document.getElementById('profile-username').textContent = user.username ? '@' + user.username : 'No username';
-      document.getElementById('profile-id').textContent = String(user.telegramId ?? '');
-      document.getElementById('profile-first').textContent = user.firstName || '—';
-      document.getElementById('profile-last').textContent = user.lastName || '—';
-      const authDate = user.authDate ? new Date(user.authDate * 1000) : null;
-      document.getElementById('profile-auth-date').textContent = authDate && !Number.isNaN(authDate.getTime())
-        ? authDate.toLocaleString()
-        : '—';
-      document.getElementById('room-join').classList.toggle('hidden', !!(user.isAdmin || user.isTeacher));
+      document.getElementById('profile-username').textContent = 'Your account · ' + (user.isAdmin ? 'Administrator' : user.isTeacher ? 'Teacher' : 'Student');
+      document.getElementById('full-name').value = fullName || '';
+      document.getElementById('room-join').classList.remove('hidden');
       document.getElementById('room-error').textContent = '';
       profile.classList.add('visible');
+      document.getElementById('telegram-login').classList.add('hidden');
+      if (user.isPreview) {
+        document.getElementById('preview-entry').classList.remove('hidden');
+        document.getElementById('preview-entry').innerHTML = '<div class="workspace-caption"><span class="preview-badge">LOCAL DEMO</span>Sample account · Changes stay in this session · Try room DEMO01</div>';
+      }
     }
 
     async function loadMe() {
       const res = await fetch('/api/me');
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load session');
-      renderProfile(data.user);
-      return data.user;
+      if (!currentUser || data.user) renderProfile(data.user);
+      return data.user || currentUser;
     }
 
     async function onTelegramAuth(user) {
@@ -512,12 +524,14 @@
 
     async function init() {
       try {
+        const configRes = await fetch('/api/config');
+        const config = await configRes.json();
+        document.getElementById('preview-entry').classList.toggle('hidden', !config.previewAvailable);
         const authedFromWebApp = await authWithWebApp();
         if (authedFromWebApp) return;
 
-        await loadMe();
-        const configRes = await fetch('/api/config');
-        const config = await configRes.json();
+        const user = await loadMe().catch(error => { setError(error.message); return null; });
+        if (user) return;
         const container = document.getElementById('telegram-login');
         container.innerHTML = '';
         const script = document.createElement('script');
@@ -535,9 +549,35 @@
 
     async function logout() {
       await fetch('/api/logout', { method: 'POST' });
-      renderProfile(null);
-      closeAccountMenu();
+      window.location.reload();
     }
+
+    document.getElementById('preview-login').addEventListener('click', async () => {
+      const button = document.getElementById('preview-login');
+      button.disabled = true;
+      setError('');
+      try {
+        const res = await fetch('/api/preview/login', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not start preview');
+        renderProfile(data.user);
+      } catch (error) {
+        setError(error.message);
+        button.disabled = false;
+      }
+    });
+
+    document.getElementById('profile-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = document.getElementById('save-profile'); const feedback = document.getElementById('profile-feedback');
+      button.disabled = true; feedback.textContent = 'Saving…';
+      try {
+        const response = await fetch('/api/profile', { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({fullName:document.getElementById('full-name').value}) });
+        const data = await response.json(); if(!response.ok) throw new Error(data.error || 'Could not save your name');
+        renderProfile(data.user); feedback.textContent='Name saved. This is how you appear across the workspace.';
+      } catch(error) { feedback.textContent=error.message; }
+      finally { button.disabled=false; }
+    });
 
     document.getElementById('logout').addEventListener('click', logout);
     document.getElementById('menu-logout').addEventListener('click', logout);

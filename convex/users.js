@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { verifyProfileWrite } from "./profileSecurity.js";
 
 export const upsertFromTelegram = mutation({
   args: {
@@ -51,5 +52,20 @@ export const getByTelegramId = query({
       .query("users")
       .withIndex("by_telegramId", (q) => q.eq("telegramId", args.telegramId))
       .unique();
+  },
+});
+
+// Called by the authenticated Express profile endpoint.
+export const updateFullName = mutation({
+  args: { telegramId: v.string(), fullName: v.string(), expiresAt: v.number(), signature: v.string() },
+  handler: async (ctx, args) => {
+    const secret = process.env.PROFILE_WRITE_SECRET || "";
+    if (!await verifyProfileWrite(args, secret)) throw new Error("Profile update could not be verified. Configure the same PROFILE_WRITE_SECRET on the server and Convex.");
+    const fullName = args.fullName.replace(/\s+/g, " ").trim();
+    if (fullName.length < 2 || fullName.length > 100 || /[<>\x00-\x1f]/.test(fullName)) throw new Error("Invalid full name");
+    const user = await ctx.db.query("users").withIndex("by_telegramId", q => q.eq("telegramId", args.telegramId)).unique();
+    if (!user) throw new Error("User not found");
+    await ctx.db.patch(user._id, { fullName });
+    return { ...user, fullName };
   },
 });

@@ -1,0 +1,106 @@
+import crypto from "node:crypto";
+import { sampleQuestionSet } from "./sample-questions.js";
+import { normalizeQuestionRequest } from "./question-generation.js";
+
+// Preview requests never reach the real database or AI providers.
+export function isLocalPreview(req) {
+  return process.env.NODE_ENV !== "production"
+    && ["localhost", "127.0.0.1", "[::1]"].includes((req.headers.host || "").replace(/:\d+$/, ""))
+    && ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
+}
+
+export function createPreviewMiddleware() {
+  const sessions = new Map();
+  return (req, res, next) => {
+    const local = isLocalPreview(req);
+    if (req.path === "/api/preview/login" && req.method === "POST") {
+      if (!local) return res.sendStatus(404);
+      if (req.headers.origin && req.headers.origin !== `${req.protocol}://${req.headers.host}`) return res.sendStatus(403);
+      const now = Date.now();
+      const user = { telegramId: "9000000001", fullName: "Noon Preview", firstName: "Noon", lastName: "Preview", username: "samisi_demo", photoUrl: "", authDate: Math.floor(now / 1000), isAdmin: true, isTeacher: true, isPreview: true };
+      const id = crypto.randomUUID();
+      const test = { _id: "preview-test", roomId: "DEMO01", title: "Introduction to econometrics", description: "A sample test for exploring the student and teacher screens.", teacherTelegramId: user.telegramId, createdAt: now, updatedAt: now, questions: [
+        { text: "What does a correlation coefficient measure?", options: ["The strength and direction of a linear relationship", "The sample size", "The average price"], correctIndex: 0 },
+        { text: "Which variable is predicted in a regression model?", options: ["The independent variable", "The dependent variable", "The sample size"], correctIndex: 1 },
+      ] };
+      // Bound memory use; preview state expires after six hours.
+      for (const [key, value] of sessions) if (now - value.createdAt > 21600000) sessions.delete(key);
+      if (sessions.size >= 100) sessions.delete(sessions.keys().next().value);
+      sessions.set(id, { createdAt: now, user, users: [user, { telegramId: "9000000002", fullName: "Aziza Karimova", firstName: "Aziza", lastName: "Student", isAdmin: false, isTeacher: false }], tests: [test], messages: [] });
+      req.session = { previewId: id };
+      return res.json({ user });
+    }
+    // Static pages and public configuration must remain reachable after restart.
+    if (!req.path.startsWith("/api/") || req.path === "/api/config") return next();
+    if (!req.session?.previewId) return next();
+    const state = sessions.get(req.session.previewId);
+    if (!local || !state || Date.now() - state.createdAt > 21600000) {
+      req.session = null;
+      return res.status(401).json({ error: "Preview expired. Open the home page and start a new preview." });
+    }
+    if (!req.path.startsWith("/api/")) return next();
+    if (req.method !== "GET" && req.headers.origin && req.headers.origin !== `${req.protocol}://${req.headers.host}`) return res.sendStatus(403);
+    const { user, tests, messages } = state;
+    const route = req.path;
+    if (route === "/api/logout") { sessions.delete(req.session.previewId); req.session = null; return res.json({ ok: true }); }
+    if (route === "/api/config") return res.json({ previewAvailable: true });
+    if (route === "/api/me") return res.json({ user });
+    if (route === "/api/admin/users") return res.json({ users: state.users });
+    const profileMatch = route.match(/^\/api\/admin\/users\/(\d+)\/profile$/);
+    if ((route === "/api/profile" || profileMatch) && req.method === "PATCH") {
+      const fullName = String(req.body?.fullName || "").replace(/\s+/g, " ").trim();
+      if (fullName.length < 2 || fullName.length > 100 || /[<>\x00-\x1f]/.test(fullName)) return res.status(400).json({ error: "Enter your full name (2–100 characters)." });
+      const target = profileMatch ? state.users.find(u=>u.telegramId === profileMatch[1]) : user;
+      if (!target) return res.status(404).json({ error: "User not found" });
+      target.fullName = fullName;
+      return res.json({ user: target });
+    }
+    if (route === "/api/ai/questions" && req.method === "POST") {
+      let requested;
+      try { requested = normalizeQuestionRequest(req.body); } catch(error) { return res.status(400).json({ error: error.message }); }
+      return res.json(sampleQuestionSet(requested.language, requested.count));
+    }
+    if (route === "/api/admin/admins" && req.method === "GET") return res.json({ admins: [user.telegramId] });
+    if (route === "/api/admin/teachers" && req.method === "GET") return res.json({ teachers: [user.telegramId] });
+    if (route === "/api/admin/settings" && req.method === "GET") return res.json({ aiProvider: "openrouter", aiTier: "free", aiModel: "Preview", sessionDurationMinutes: 360, dailyLimit: 100 });
+    if (route === "/api/admin/ai/usage") return res.json({ usage: [] });
+    if (route === "/api/admin/ai/runs") return res.json({ runs: [] });
+    if (route === "/api/teacher/tests") {
+      if (req.method === "GET") return res.json({ tests });
+      if (req.method === "POST") {
+        const test = { ...req.body, _id: crypto.randomUUID(), roomId: crypto.randomBytes(3).toString("hex").toUpperCase(), teacherTelegramId: user.telegramId, createdAt: Date.now(), updatedAt: Date.now() };
+        tests.push(test);
+        return res.json({ test });
+      }
+    }
+    const teacherMatch = route.match(/^\/api\/teacher\/tests\/([^/]+)$/);
+    if (teacherMatch) {
+      const index = tests.findIndex(test => test._id === teacherMatch[1]);
+      if (index < 0) return res.status(404).json({ error: "Test not found" });
+      if (req.method === "DELETE") { tests.splice(index, 1); return res.json({ ok: true }); }
+      if (req.method === "PUT") { Object.assign(tests[index], { title: req.body.title, description: req.body.description, questions: req.body.questions, updatedAt: Date.now() }); return res.json({ test: tests[index] }); }
+    }
+    const testMatch = route.match(/^\/api\/tests\/([^/]+)(\/submit)?$/);
+    if (testMatch) {
+      const test = tests.find(test => test._id === testMatch[1] || test.roomId === testMatch[1].toUpperCase());
+      if (!test) return res.status(404).json({ error: "Test not found" });
+      if (req.method === "GET") return res.json({ test: { ...test, questions: test.questions.map((q, index) => ({ index, text: q.text, options: q.options })) } });
+      if (req.method === "POST" && testMatch[2]) {
+        const results = test.questions.map((q, index) => ({ index, selected: req.body.answers?.[index] ?? null, correctIndex: q.correctIndex, isCorrect: req.body.answers?.[index] === q.correctIndex }));
+        return res.json({ title: test.title, total: results.length, score: results.filter(r => r.isCorrect).length, results });
+      }
+    }
+    if (route === "/api/ai/session" || route === "/api/ai/session/reset") {
+      if (req.method === "POST") messages.length = 0;
+      return res.json({ session: { id: "preview", status: "active", createdAt: state.createdAt, expiresAt: state.createdAt + 21600000, documentName: "" }, config: { provider: "Demo", tier: "preview", model: "Sample responses" } });
+    }
+    if (route === "/api/ai/messages") return res.json({ messages });
+    if (route === "/api/ai/chat" && req.method === "POST") {
+      const content = req.body?.language === "Uzbek" ? "Bu dizaynni sinash uchun namuna javob. O‘qituvchi bo‘limida namuna testni tahrirlashingiz yoki DEMO01 xonasini sinashingiz mumkin. Haqiqiy AI javoblari uchun o‘z hisobingiz bilan kiring." : req.body?.language === "Russian" ? "Это пример ответа для демонстрации. Вы можете отредактировать пробный тест в кабинете преподавателя или открыть комнату DEMO01. Чтобы получать настоящие ответы ИИ, войдите со своим аккаунтом." : "This is a sample response for the design preview. You can explore the Teacher panel, edit a sample test, or try room DEMO01. Live AI responses are available after signing in with a real account.";
+      messages.push({ id: crypto.randomUUID(), role: "user", content: String(req.body.message || ""), createdAt: Date.now() }, { id: crypto.randomUUID(), role: "assistant", content, createdAt: Date.now() });
+      res.type("text/event-stream");
+      return res.end(`data: ${JSON.stringify({ type: "token", token: content })}\n\ndata: ${JSON.stringify({ type: "done", provider: "Demo", model: "Sample responses" })}\n\n`);
+    }
+    return res.status(403).json({ error: "This action is unavailable in the local design preview. Sample tests can be edited in the Teacher panel." });
+  };
+}

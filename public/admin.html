@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin - Telegram Identification</title>
+  <title>Administration · Eco SamISI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -127,6 +127,12 @@
       td:nth-child(5)::before { content: "Role"; }
     }
   </style>
+  <link rel="icon" type="image/webp" href="/assets/samisi-logo.webp">
+  <link rel="apple-touch-icon" href="/assets/samisi-logo.webp">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/translations.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/app-shell.js" defer></script>
 </head>
 <body>
   <div class="page">
@@ -154,7 +160,7 @@
 
     <section class="hero">
       <p class="eyebrow">Administration</p>
-      <h1>Manage identity access</h1>
+      <h1>A well-run learning space.</h1>
       <p class="lead" id="status">Checking access...</p>
       <p id="access-message" class="error hidden"></p>
     </section>
@@ -241,7 +247,7 @@
         <p>Users who signed in through Telegram are stored in the database.</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Name</th><th>Username</th><th>Telegram ID</th><th>Last seen</th><th>Role</th></tr></thead>
+            <thead><tr><th>Full name</th><th>Last seen</th><th>Role</th><th>Profile</th></tr></thead>
             <tbody id="users-body"></tbody>
           </table>
         </div>
@@ -305,8 +311,8 @@
         document.getElementById('menu-ai').classList.add('hidden');
         return;
       }
-      const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || 'User';
-      const initial = (user.firstName || user.username || '?').trim().charAt(0).toUpperCase();
+      const fullName = user.fullName || [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || 'User';
+      const initial = (user.fullName || user.firstName || '?').trim().charAt(0).toUpperCase();
       btn.innerHTML = '';
       if (user.photoUrl) {
         const img = document.createElement('img');
@@ -319,7 +325,7 @@
         btn.appendChild(span);
       }
       document.getElementById('menu-name').textContent = fullName;
-      document.getElementById('menu-username').textContent = user.username ? '@' + user.username : 'ID ' + user.telegramId;
+      document.getElementById('menu-username').textContent = user.isAdmin ? 'Administrator' : user.isTeacher ? 'Teacher' : 'Student';
       adminLink.classList.toggle('hidden', !user.isAdmin);
       document.getElementById('menu-teacher').classList.toggle('hidden', !(user.isTeacher || user.isAdmin));
       document.getElementById('menu-ai').classList.remove('hidden');
@@ -333,7 +339,7 @@
     function formatDate(value) {
       if (!value) return '—';
       const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
+      return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(window.I18n.locale);
     }
 
     async function api(path, options = {}) {
@@ -409,17 +415,11 @@
       noUsers.classList.toggle('hidden', users.length > 0);
       users.forEach((user) => {
         const tr = document.createElement('tr');
-        const nameTd = document.createElement('td');
-        nameTd.textContent = [user.firstName, user.lastName].filter(Boolean).join(' ') || '—';
+        const nameTd = document.createElement('td'); nameTd.dataset.userContent='';
+        nameTd.textContent = user.fullName || [user.firstName, user.lastName].filter(Boolean).join(' ') || '—';
         tr.appendChild(nameTd);
-        const usernameTd = document.createElement('td');
-        usernameTd.textContent = user.username ? '@' + user.username : '—';
-        tr.appendChild(usernameTd);
-        const idTd = document.createElement('td');
-        idTd.textContent = user.telegramId || '—';
-        tr.appendChild(idTd);
         const seenTd = document.createElement('td');
-        seenTd.textContent = formatDate(user.lastSeen);
+        seenTd.dataset.localTime=user.lastSeen||''; seenTd.textContent = formatDate(user.lastSeen);
         tr.appendChild(seenTd);
         const roleTd = document.createElement('td');
         const roles = [];
@@ -437,6 +437,12 @@
           });
         }
         tr.appendChild(roleTd);
+        const editTd = document.createElement('td');
+        const nameInput = document.createElement('input'); nameInput.type='text'; nameInput.maxLength=100; nameInput.value=user.fullName || [user.firstName,user.lastName].filter(Boolean).join(' '); nameInput.setAttribute('aria-label','Full name for '+nameInput.value); nameInput.style.minWidth='180px';
+        const save = document.createElement('button'); save.type='button'; save.className='small-btn'; save.textContent='Save name'; save.style.marginTop='6px';
+        const feedback = document.createElement('div'); feedback.className='status'; feedback.setAttribute('role','status');
+        save.addEventListener('click', async()=>{save.disabled=true;try{const data=await api('/api/admin/users/'+encodeURIComponent(user.telegramId)+'/profile',{method:'PATCH',body:JSON.stringify({fullName:nameInput.value})});nameTd.textContent=data.user.fullName;feedback.textContent='Saved';}catch(error){feedback.textContent=error.message;}finally{save.disabled=false;}});
+        editTd.append(nameInput,save,feedback);tr.appendChild(editTd);
         tbody.appendChild(tr);
       });
     }
@@ -540,14 +546,14 @@
           return;
         }
         if (!currentUser.isAdmin) {
-          const name = [currentUser.firstName, currentUser.lastName].filter(Boolean).join(' ') || currentUser.username || currentUser.telegramId;
+          const name = currentUser.fullName || [currentUser.firstName, currentUser.lastName].filter(Boolean).join(' ') || currentUser.username || currentUser.telegramId;
           status.textContent = 'Access denied.';
           accessMessage.textContent = `Signed in as ${name} (${currentUser.telegramId}), but this Telegram ID is not an admin.`;
           accessMessage.classList.remove('hidden');
           return;
         }
-        const name = [currentUser.firstName, currentUser.lastName].filter(Boolean).join(' ') || currentUser.username || currentUser.telegramId;
-        status.textContent = `Signed in as ${name} (${currentUser.telegramId}).`;
+        const name = currentUser.fullName || [currentUser.firstName, currentUser.lastName].filter(Boolean).join(' ') || currentUser.username || currentUser.telegramId;
+        status.textContent = `Signed in as ${name}.`;
         content.classList.remove('hidden');
         await loadAdminData();
       } catch (error) {
