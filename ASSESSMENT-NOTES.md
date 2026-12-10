@@ -2,11 +2,19 @@
 
 Teachers manage multiple-choice and short written-answer questions with a 10–3600 second limit per question. Written answers use exact matching after Unicode normalization, whitespace normalization and case folding. Alternative accepted answers must be entered explicitly; mathematical equivalence and long essays are not automatically graded.
 
-Students receive only the current question. An attempt stores a snapshot of the assessment, answers, deadlines, consent timestamp and activity events in Convex. Editing an assessment does not change an ongoing attempt. Each student has one attempt per assessment; there is currently no teacher reset/retake action.
+Students receive only the current question. An attempt stores a snapshot of the assessment, answers, deadlines, consent timestamp and activity events in Convex. Editing an assessment does not change an ongoing attempt. Each student has one initial attempt per assessment. A teacher or administrator may authorize one additional attempt for the same student after the latest attempt has finished. A reason is required; the grant is consumed atomically when the student starts. Further retakes require a new grant on the latest finished attempt. Original scores, answers, focus flags and activity remain in history.
 
 The first browser blur, hidden-tab event or navigation away after the attempt starts submits the current entered answer and all saved answers and records a focus-loss cheating flag. Camera permission setup is excluded. The flag remains visible for teacher review. Requests are idempotent after completion. If a focus submission cannot reach the server, it is retained locally and retried on reconnection; server deadlines continue meanwhile. A website cannot detect every form of assistance on another device.
 
 Head turns hide questions after a short sustained deviation. Returning to the screen restores access; question time continues. Camera access and a visible, forward-facing face are required to start. Camera setup consent explains live sharing and the strict focus rule before an attempt is created.
+
+## Question banks, exports and retakes
+
+Delivery settings control the number drawn from the bank, question order and answer-option order. Smaller sets are selected randomly without replacement. With question-order shuffling disabled, the selected subset keeps its original bank order. Shuffled choice options retain a remapped correct-answer index. Each attempt stores its selected question version and order once; reconnecting resumes that snapshot. A retake draws a new version using the current bank settings. Different attempts may coincidentally receive the same subset or order, especially with a small bank.
+
+The live monitor defaults to each student’s latest attempt; full history is available in the filter. Only the latest finished attempt may receive a retake grant. Students check retake access from the completion screen and repeat the camera-consent setup before starting a newly authorized attempt.
+
+Teachers and administrators can download a UTF-8 CSV summary of every attempt or a detailed answer sheet for finished attempts. Detailed exports use each attempt’s saved question text, selected options and correct-answer key. Both original bank position and delivered question position are included. Active attempts have no final score in the summary. Exported dates are explicitly labeled UTC, and spreadsheet formulas in names, answers and other free text are neutralized.
 
 ## Live supervision
 

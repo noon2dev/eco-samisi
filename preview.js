@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import {newAttempt,applyAttemptAction,publicAttempt,advanceExpired,scoreAnswers,normalizeQuestion} from "./assessment-model.js";
+import {exportResults} from "./assessment-results.js";
+import {newAttempt,applyAttemptAction,publicAttempt,advanceExpired,scoreAnswers,normalizeQuestion,normalizeDelivery,latestAttempt,authorizeRetake,summarizeAttempt} from "./assessment-model.js";
 import { sampleQuestionSet } from "./sample-questions.js";
 import { normalizeQuestionRequest } from "./question-generation.js";
 
@@ -70,9 +71,12 @@ export function createPreviewMiddleware() {
     if (route === "/api/teacher/tests") {
       if (req.method === "GET") return res.json({ tests });
       if (req.method === "POST") {
-        const test = { ...req.body, questions:(req.body.questions||[]).map(normalizeQuestion), _id: crypto.randomUUID(), roomId: crypto.randomBytes(3).toString("hex").toUpperCase(), teacherTelegramId: user.telegramId, createdAt: Date.now(), updatedAt: Date.now() };
+        try {
+        const delivery=normalizeDelivery(req.body.delivery,(req.body.questions||[]).length);
+        const test = { ...req.body, delivery, questions:(req.body.questions||[]).map(normalizeQuestion), _id: crypto.randomUUID(), roomId: crypto.randomBytes(3).toString("hex").toUpperCase(), teacherTelegramId: user.telegramId, createdAt: Date.now(), updatedAt: Date.now() };
         tests.push(test);
         return res.json({ test });
+        }catch(e){return res.status(400).json({error:e.message});}
       }
     }
     const teacherMatch = route.match(/^\/api\/teacher\/tests\/([^/]+)$/);
@@ -80,16 +84,32 @@ export function createPreviewMiddleware() {
       const index = tests.findIndex(test => test._id === teacherMatch[1]);
       if (index < 0) return res.status(404).json({ error: "Test not found" });
       if (req.method === "DELETE") { tests.splice(index, 1); return res.json({ ok: true }); }
-      if (req.method === "PUT") { Object.assign(tests[index], { title: req.body.title, description: req.body.description, questions: (req.body.questions||[]).map(normalizeQuestion), updatedAt: Date.now() }); return res.json({ test: tests[index] }); }
+      if (req.method === "PUT") {try{const questions=(req.body.questions||[]).map(normalizeQuestion),delivery=normalizeDelivery(req.body.delivery,questions.length);Object.assign(tests[index], { title: req.body.title, description: req.body.description, questions, delivery, updatedAt: Date.now() }); return res.json({ test: tests[index] });}catch(e){return res.status(400).json({error:e.message});} }
     }
     const infoMatch=route.match(/^\/api\/tests\/([^/]+)\/info$/);
-    if(infoMatch && req.method==='GET') {const test=tests.find(t=>t._id===infoMatch[1]||t.roomId===infoMatch[1].toUpperCase());if(!test)return res.status(404).json({error:"Test not found"});return res.json({test:{title:test.title,description:test.description||"",questionCount:test.questions.length}});}
+    if(infoMatch && req.method==='GET') {const test=tests.find(t=>t._id===infoMatch[1]||t.roomId===infoMatch[1].toUpperCase());if(!test)return res.status(404).json({error:"Test not found"});return res.json({test:{title:test.title,description:test.description||"",questionCount:test.delivery?.questionsPerAttempt||test.questions.length}});}
+    const eligibilityMatch=route.match(/^\/api\/tests\/([^/]+)\/retake-access$/);
+    if(eligibilityMatch){const test=tests.find(t=>t._id===eligibilityMatch[1]||t.roomId===eligibilityMatch[1].toUpperCase());if(!test)return res.status(404).json({error:'Test not found'});const prior=latestAttempt([...state.attempts.values()].filter(a=>a.testId===test._id&&a.studentTelegramId===user.telegramId));const value=prior?advanceExpired(prior,Date.now()):null;return res.json({canStart:!value||value.status==='active'||!!(value.retakeAuthorization&&!value.retakeAuthorization.consumedAt),retakeAvailable:!!(value&&value.status!=='active'&&value.retakeAuthorization&&!value.retakeAuthorization.consumedAt)});}
     const startMatch=route.match(/^\/api\/tests\/([^/]+)\/attempt$/);
-    if(startMatch&&req.method==='POST'){if(req.body?.monitoringConsent!==true)return res.status(400).json({error:'Camera monitoring consent is required.'});const test=tests.find(t=>t._id===startMatch[1]||t.roomId===startMatch[1].toUpperCase());if(!test)return res.status(404).json({error:'Test not found'});let attempt=[...state.attempts.values()].find(a=>a.testId===test._id);if(!attempt){attempt={...newAttempt(test,user,Date.now()),_id:crypto.randomUUID()};state.attempts.set(attempt._id,attempt);}return res.json({attempt:publicAttempt(attempt,Date.now())});}
+    if(startMatch&&req.method==='POST'){
+      if(req.body?.monitoringConsent!==true)return res.status(400).json({error:'Camera monitoring consent is required.'});const test=tests.find(t=>t._id===startMatch[1]||t.roomId===startMatch[1].toUpperCase());if(!test)return res.status(404).json({error:'Test not found'});
+      const prior=latestAttempt([...state.attempts.values()].filter(a=>a.testId===test._id&&a.studentTelegramId===user.telegramId));const now=Date.now();let attempt=prior?advanceExpired(prior,now):null;
+      if(attempt)state.attempts.set(attempt._id,attempt);
+      if(!attempt||(attempt.status!=='active'&&attempt.retakeAuthorization&&!attempt.retakeAuthorization.consumedAt)){
+        const options=attempt?{attemptNumber:(attempt.attemptNumber||1)+1,previousAttemptId:attempt._id}:{};
+        if(attempt){attempt.retakeAuthorization={...attempt.retakeAuthorization,consumedAt:now};state.attempts.set(attempt._id,attempt);}
+        attempt={...newAttempt(test,user,now,options),_id:crypto.randomUUID()};state.attempts.set(attempt._id,attempt);
+      }
+      return res.json({attempt:publicAttempt(attempt,now)});
+    }
     const actionMatch=route.match(/^\/api\/attempts\/([^/]+)\/(action|frame)$/);
     if(actionMatch&&req.method==='POST'){const attempt=state.attempts.get(actionMatch[1]);if(!attempt)return res.status(404).json({error:'Attempt not found'});if(actionMatch[2]==='frame')return res.sendStatus(204);try{const next=applyAttemptAction(attempt,req.body,Date.now());state.attempts.set(next._id,next);return res.json({attempt:publicAttempt(next,Date.now())});}catch(e){return res.status(400).json({error:e.message});}}
     const monitorMatch=route.match(/^\/api\/teacher\/tests\/([^/]+)\/monitor$/);
-    if(monitorMatch){const participants=[...state.attempts.values()].filter(a=>a.testId===monitorMatch[1]).map(a=>{const next=advanceExpired(a,Date.now());state.attempts.set(next._id,next);return{id:next._id,fullName:next.fullName,status:next.status,questionIndex:next.questionIndex,questionCount:next.questionsSnapshot.length,answeredCount:next.answers.filter(a=>a!==null&&a!=='').length,events:next.events,cheatingFlagged:!!next.cheatingFlagged,score:scoreAnswers(next.questionsSnapshot,next.answers).filter(r=>r.isCorrect).length,total:next.questionsSnapshot.length,cameraUpdatedAt:null};});return res.json({participants});}
+    if(monitorMatch){const attempts=[...state.attempts.values()].filter(a=>a.testId===monitorMatch[1]);const participants=attempts.map(a=>{const next=advanceExpired(a,Date.now());state.attempts.set(next._id,next);const latest=latestAttempt(attempts.filter(item=>item.studentTelegramId===a.studentTelegramId));return{...summarizeAttempt(next,Date.now(),latest._id===a._id),cameraUpdatedAt:null};});return res.json({participants});}
+    const retakeMatch=route.match(/^\/api\/teacher\/attempts\/([^/]+)\/retake$/);
+    if(retakeMatch&&req.method==='POST'){try{const attempt=state.attempts.get(retakeMatch[1]);if(!attempt)return res.status(404).json({error:'Attempt not found'});const latest=latestAttempt([...state.attempts.values()].filter(a=>a.testId===attempt.testId&&a.studentTelegramId===attempt.studentTelegramId));if(latest._id!==attempt._id)return res.status(400).json({error:'Only the latest attempt can be authorized for a retake.'});const next=authorizeRetake(attempt,user,req.body.reason,Date.now());state.attempts.set(next._id,next);return res.json({ok:true,retakeAvailable:true});}catch(e){return res.status(400).json({error:e.message});}}
+    const exportMatch=route.match(/^\/api\/teacher\/tests\/([^/]+)\/results.csv$/);
+    if(exportMatch){if(!tests.some(t=>t._id===exportMatch[1]))return res.status(404).json({error:'Test not found'});const attempts=[...state.attempts.values()].filter(a=>a.testId===exportMatch[1]).map(a=>advanceExpired(a,Date.now()));const details=req.query?.details==='answers';return res.set({'Cache-Control':'no-store','Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="assessment-'+(details?'answers':'results')+'.csv"'}).send(exportResults(attempts,details));}
     const endMatch=route.match(/^\/api\/teacher\/attempts\/([^/]+)\/end$/);if(endMatch){const attempt=state.attempts.get(endMatch[1]);if(!attempt)return res.status(404).json({error:'Attempt not found'});if(!req.body?.reason?.trim())return res.status(400).json({error:'Enter a reason'});const next=applyAttemptAction(attempt,{kind:'terminate',reason:req.body.reason},Date.now());state.attempts.set(next._id,next);return res.json({attempt:publicAttempt(next,Date.now())});}
     if (route === "/api/ai/session" || route === "/api/ai/session/reset") {
       if (req.method === "POST") messages.length = 0;

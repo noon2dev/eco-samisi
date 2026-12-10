@@ -1670,5 +1670,105 @@ window.SamisiTranslations = {
   "This control is not ready. Wait for the previous action to finish.": [
     "Bu boshqaruv hali tayyor emas. Oldingi amal tugashini kuting.",
     "Этот элемент ещё не готов. Дождитесь завершения предыдущего действия."
+  ],
+  "Question bank & randomization": [
+    "Savollar banki va tasodifiy tartib",
+    "Банк вопросов и случайный порядок"
+  ],
+  "Keep all your questions in this bank. Choose how many each student receives; a smaller set is drawn randomly without repeats.": [
+    "Barcha savollaringizni bankda saqlang. Har bir talabaga nechta savol berilishini tanlang; kichikroq to‘plam takrorlanmasdan tasodifiy tanlanadi.",
+    "Храните все вопросы в банке. Выберите количество для каждого студента; сокращённый набор выбирается случайно без повторов."
+  ],
+  "Questions per attempt": [
+    "Har bir urinishdagi savollar",
+    "Вопросов на попытку"
+  ],
+  "All questions": [
+    "Barcha savollar",
+    "Все вопросы"
+  ],
+  "Shuffle question order for each attempt": [
+    "Har bir urinishda savollar tartibini aralashtirish",
+    "Перемешивать вопросы для каждой попытки"
+  ],
+  "Shuffle answer options for each attempt": [
+    "Har bir urinishda javob variantlarini aralashtirish",
+    "Перемешивать варианты ответов для каждой попытки"
+  ],
+  "The saved order stays the same when a student reconnects. Written answers keep their accepted answer key.": [
+    "Talaba qayta ulanganda saqlangan tartib o‘zgarmaydi. Yozma javoblarning qabul qilinadigan javob kaliti saqlanadi.",
+    "При переподключении студента сохранённый порядок не меняется. Допустимые письменные ответы сохраняются."
+  ],
+  "Questions per attempt must be between 1 and the question bank size.": [
+    "Har bir urinishdagi savollar soni 1 dan bankdagi savollar sonigacha bo‘lishi kerak.",
+    "Количество вопросов на попытку должно быть от 1 до размера банка."
+  ],
+  "Show": [
+    "Ko‘rsatish",
+    "Показать"
+  ],
+  "Latest attempts": [
+    "So‘nggi urinishlar",
+    "Последние попытки"
+  ],
+  "All attempt history": [
+    "Barcha urinishlar tarixi",
+    "История всех попыток"
+  ],
+  "Export results (CSV)": [
+    "Natijalarni yuklab olish (CSV)",
+    "Скачать результаты (CSV)"
+  ],
+  "Export answers (CSV)": [
+    "Javoblarni yuklab olish (CSV)",
+    "Скачать ответы (CSV)"
+  ],
+  "Exports include every attempt. Detailed answers include finished attempts only. Times in exports use UTC.": [
+    "Eksport barcha urinishlarni qamrab oladi. Batafsil javoblar faqat yakunlangan urinishlar uchun beriladi. Eksportdagi vaqt UTC bo‘yicha ko‘rsatiladi.",
+    "Экспорт включает все попытки. Подробные ответы доступны только для завершённых попыток. Время в экспорте указано в UTC."
+  ],
+  "Allow one retake": [
+    "Bitta qayta urinishga ruxsat berish",
+    "Разрешить одну пересдачу"
+  ],
+  "Retake authorized": [
+    "Qayta urinishga ruxsat berildi",
+    "Пересдача разрешена"
+  ],
+  "Why are you allowing a retake? The original result and incidents will remain saved.": [
+    "Qayta urinishga nima sababdan ruxsat beryapsiz? Avvalgi natija va hodisalar saqlanib qoladi.",
+    "Почему вы разрешаете пересдачу? Исходный результат и события останутся сохранены."
+  ],
+  "End the active attempt before allowing a retake.": [
+    "Qayta urinishga ruxsat berishdan oldin faol urinishni yakunlang.",
+    "Завершите текущую попытку перед разрешением пересдачи."
+  ],
+  "Enter a retake reason between 3 and 300 characters.": [
+    "Qayta urinish sababini 3–300 belgida kiriting.",
+    "Укажите причину пересдачи длиной от 3 до 300 символов."
+  ],
+  "Only the latest attempt can be authorized for a retake.": [
+    "Faqat so‘nggi urinish uchun qayta urinishga ruxsat berish mumkin.",
+    "Пересдачу можно разрешить только для последней попытки."
+  ],
+  "A retake requires teacher authorization. Your original result stays saved.": [
+    "Qayta urinish uchun o‘qituvchi ruxsati kerak. Avvalgi natijangiz saqlanib qoladi.",
+    "Для пересдачи нужно разрешение преподавателя. Исходный результат сохраняется."
+  ],
+  "Check retake access": [
+    "Qayta urinish ruxsatini tekshirish",
+    "Проверить доступ к пересдаче"
+  ],
+  "Your teacher authorized a retake. Read the rules and allow your camera again to begin.": [
+    "O‘qituvchingiz qayta urinishga ruxsat berdi. Boshlash uchun qoidalarni o‘qing va kameraga qayta ruxsat bering.",
+    "Преподаватель разрешил пересдачу. Прочитайте правила и снова разрешите доступ к камере."
+  ],
+  "Start approved retake": [
+    "Ruxsat berilgan qayta urinishni boshlash",
+    "Начать разрешённую пересдачу"
+  ],
+  "No retake has been authorized. Ask your teacher.": [
+    "Qayta urinishga ruxsat berilmagan. O‘qituvchingizga murojaat qiling.",
+    "Пересдача не разрешена. Обратитесь к преподавателю."
   ]
 };

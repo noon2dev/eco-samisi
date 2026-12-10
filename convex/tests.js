@@ -1,6 +1,6 @@
 import { mutation, query } from "./serverGuard.js";
 import { v } from "convex/values";
-import { normalizeQuestion } from "../assessment-model.js";
+import { normalizeQuestion, normalizeDelivery } from "../assessment-model.js";
 
 const questionValidator = v.object({
   text: v.string(),
@@ -57,6 +57,7 @@ export const create = mutation("tests:create", {
     title: v.string(),
     description: v.optional(v.string()),
     questions: v.array(questionValidator),
+    delivery:v.optional(v.object({questionsPerAttempt:v.number(),shuffleQuestions:v.boolean(),shuffleOptions:v.boolean()})),
   },
   handler: async (ctx, args) => {
     const title = String(args.title || "").trim();
@@ -70,6 +71,7 @@ export const create = mutation("tests:create", {
       teacherTelegramId: String(args.teacherTelegramId),
       roomId,
       questions,
+      delivery:normalizeDelivery(args.delivery,questions.length),
       createdAt: now,
       updatedAt: now,
     });
@@ -83,6 +85,7 @@ export const update = mutation("tests:update", {
     title: v.string(),
     description: v.optional(v.string()),
     questions: v.array(questionValidator),
+    delivery:v.optional(v.object({questionsPerAttempt:v.number(),shuffleQuestions:v.boolean(),shuffleOptions:v.boolean()})),
   },
   handler: async (ctx, args) => {
     const existing = await ctx.db.get(args.id);
@@ -94,6 +97,7 @@ export const update = mutation("tests:update", {
       title,
       description: String(args.description || "").trim(),
       questions,
+      delivery:normalizeDelivery(args.delivery,questions.length),
       updatedAt: Date.now(),
     });
     return await ctx.db.get(args.id);

@@ -1,4 +1,5 @@
 import "dotenv/config";
+import {exportResults} from "./assessment-results.js";
 import {normalizeQuestion} from "./assessment-model.js";
 import {signingMessage} from "./server-auth.js";
 import crypto from "node:crypto";
@@ -629,6 +630,7 @@ app.post("/api/teacher/tests", requireTeacher, async (req, res) => {
       title: String(req.body?.title || ""),
       description: String(req.body?.description || ""),
       questions: Array.isArray(req.body?.questions) ? req.body.questions : [],
+      ...(req.body?.delivery?{delivery:req.body.delivery}:{}),
     });
     res.json({ test });
   } catch (error) {
@@ -652,6 +654,7 @@ app.put("/api/teacher/tests/:id", requireTeacher, async (req, res) => {
       title: String(req.body?.title || ""),
       description: String(req.body?.description || ""),
       questions: Array.isArray(req.body?.questions) ? req.body.questions : [],
+      ...(req.body?.delivery?{delivery:req.body.delivery}:{}),
     });
     res.json({ test });
   } catch (error) {
@@ -691,7 +694,7 @@ async function findTestByIdOrRoom(idOrRoom) {
 
 app.get("/api/tests/:id/info", async (req, res) => {
   if (!requireConvex(res)) return;
-  try { const test=await findTestByIdOrRoom(req.params.id);if(!test)return res.status(404).json({error:"Test not found"});res.json({test:{title:test.title,description:test.description||"",questionCount:test.questions.length}}); }
+  try { const test=await findTestByIdOrRoom(req.params.id);if(!test)return res.status(404).json({error:"Test not found"});res.json({test:{title:test.title,description:test.description||"",questionCount:test.delivery?.questionsPerAttempt||test.questions.length}}); }
   catch(error){res.status(400).json({error:"Could not load test"});}
 });
 
@@ -719,6 +722,15 @@ app.get('/api/teacher/tests/:id/monitor',requireTeacher,async(req,res)=>{
 });
 app.get('/api/teacher/tests/:testId/frames/:id',requireTeacher,async(req,res)=>{
  try{const test=await convex.query(api.tests.get,{id:req.params.testId});if(!test||(!req.currentUser.isAdmin&&String(test.teacherTelegramId)!==String(req.currentUser.telegramId)))return res.sendStatus(403);const frame=liveFrames.get(req.params.id);if(!frame||frame.testId!==req.params.testId||Date.now()-frame.at>12000)return res.sendStatus(404);res.set({'Content-Type':'image/jpeg','Cache-Control':'no-store'}).send(frame.buffer);}catch{res.sendStatus(403);}
+});
+app.get('/api/teacher/tests/:id/results.csv',requireTeacher,async(req,res)=>{
+ try{const details=req.query.details==='answers';const attempts=await attemptCall('report',{testId:req.params.id,actorId:String(req.currentUser.telegramId),isAdmin:!!req.currentUser.isAdmin});res.set({'Cache-Control':'no-store','Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="assessment-'+(details?'answers':'results')+'.csv"','X-Content-Type-Options':'nosniff'}).send(exportResults(attempts,details));}catch(e){res.status(403).json({error:e.message});}
+});
+app.post('/api/teacher/attempts/:id/retake',requireTeacher,sameOrigin,async(req,res)=>{
+ try{const result=await attemptCall('allowRetake',{id:req.params.id,actorId:String(req.currentUser.telegramId),isAdmin:!!req.currentUser.isAdmin,reason:String(req.body?.reason||'')});res.json(result);}catch(e){res.status(400).json({error:e.message});}
+});
+app.get('/api/tests/:id/retake-access',requireLogin,async(req,res)=>{
+ try{const test=await findTestByIdOrRoom(req.params.id);if(!test)return res.status(404).json({error:'Test not found'});res.set('Cache-Control','no-store').json(await attemptCall('eligibility',{testId:test._id,actorId:String(req.currentUser.telegramId)}));}catch(e){res.status(400).json({error:e.message});}
 });
 app.post('/api/teacher/attempts/:id/end',requireTeacher,sameOrigin,async(req,res)=>{
  try{const reason=String(req.body?.reason||'').trim();if(!reason)return res.status(400).json({error:'Enter a reason for ending the attempt.'});const attempt=await attemptCall('act',{id:req.params.id,actorId:String(req.currentUser.telegramId),isAdmin:!!req.currentUser.isAdmin,action:{kind:'terminate',reason}});liveFrames.delete(req.params.id);res.json({attempt});}catch(e){res.status(403).json({error:e.message});}

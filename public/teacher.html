@@ -110,6 +110,7 @@
         <h2 id="editor-title">New test</h2>
         <div class="field"><label for="test-title">Title</label><input id="test-title" type="text" placeholder="Test title"></div>
         <div class="field"><label for="test-desc">Description (optional)</label><textarea id="test-desc" placeholder="Short description"></textarea></div>
+        <fieldset class="delivery-settings"><legend>Question bank & randomization</legend><p class="muted">Keep all your questions in this bank. Choose how many each student receives; a smaller set is drawn randomly without repeats.</p><div class="field"><label for="questions-per-attempt">Questions per attempt</label><input id="questions-per-attempt" type="number" min="1" step="1" placeholder="All questions"><span class="muted" id="bank-size"></span></div><label class="checkbox-label"><input id="shuffle-questions" type="checkbox"> Shuffle question order for each attempt</label><label class="checkbox-label"><input id="shuffle-options" type="checkbox"> Shuffle answer options for each attempt</label><p class="muted">The saved order stays the same when a student reconnects. Written answers keep their accepted answer key.</p></fieldset>
         <div class="divider"></div>
         <div class="row" style="justify-content:space-between; margin-bottom:16px;"><h3 style="margin:0; font-size:18px; color:var(--on-dark);">Questions</h3><button type="button" id="add-question-btn" class="small-btn">Add question</button></div>
         <div id="questions-editor"></div>
@@ -166,6 +167,7 @@
         meta.dataset.timestamp = test.updatedAt||test.createdAt; meta.dataset.questionCount=(test.questions||[]).length; meta.dataset.room=test.roomId||'';
         const roomLabel = test.roomId ? ` · Room ID: ${test.roomId}` : '';
         meta.textContent = `${(test.questions||[]).length} question(s)${roomLabel} · Updated ${new Date(test.updatedAt||test.createdAt).toLocaleString(window.I18n.locale)}`;
+        const delivery=document.createElement('p');delivery.className='delivery-summary muted';delivery.textContent=(test.delivery?.questionsPerAttempt||test.questions.length)+' of '+test.questions.length+' questions per attempt'+(test.delivery?.shuffleQuestions||test.delivery?.shuffleOptions?' · Randomized':'');
         const desc = document.createElement('p'); desc.dataset.userContent=''; desc.className = 'muted'; desc.style.marginBottom = '12px'; desc.textContent = test.description || 'No description.';
         const row = document.createElement('div'); row.className = 'row';
         const roomBox = document.createElement('div');
@@ -182,9 +184,9 @@
         });
         const preview = document.createElement('a'); preview.className='btn small-btn'; preview.textContent='Open test ↗'; preview.href='/test.html?room='+encodeURIComponent(test.roomId||test._id);
         const monitor=document.createElement('button');monitor.type='button';monitor.className='primary small-btn';monitor.textContent='Live monitor';monitor.onclick=()=>window.openTestMonitor(test);
-        const duration=document.createElement('span');duration.className='muted';duration.textContent=Math.ceil((test.questions||[]).reduce((n,q)=>n+(q.timeLimitSeconds||60),0)/60)+' min total';
+        const duration=document.createElement('span');duration.className='muted';const limits=(test.questions||[]).map(q=>q.timeLimitSeconds||60).sort((a,b)=>a-b),draw=test.delivery?.questionsPerAttempt||limits.length;const shortest=Math.ceil(limits.slice(0,draw).reduce((n,v)=>n+v,0)/60),longest=Math.ceil(limits.slice(-draw).reduce((n,v)=>n+v,0)/60);duration.textContent=shortest===longest?longest+' min total':shortest+'–'+longest+' min total';
         row.append(roomBox, duration, monitor, preview, edit, del);
-        item.append(title, meta, desc, row);
+        item.append(title, meta, delivery, desc, row);
         list.appendChild(item);
       });
     }
@@ -292,6 +294,7 @@
     }
 
     function renumberQuestions() {
+      const bankCount=document.querySelectorAll('#questions-editor .q-block').length;document.getElementById('questions-per-attempt').max=bankCount;document.getElementById('bank-size').textContent='Bank size: '+bankCount;
       document.querySelectorAll('#questions-editor .q-block').forEach((block, i) => {
         block.dataset.index = i;
         block.querySelector('.q-head strong').textContent = `Question ${i+1}`;
@@ -304,6 +307,9 @@
       document.getElementById('editor-title').textContent = test ? 'Edit test' : 'New test';
       document.getElementById('test-title').value = test?.title || '';
       document.getElementById('test-desc').value = test?.description || '';
+      document.getElementById('questions-per-attempt').value=test?.delivery?.questionsPerAttempt<test?.questions?.length?test.delivery.questionsPerAttempt:'';
+      document.getElementById('shuffle-questions').checked=test?!!test.delivery?.shuffleQuestions:true;
+      document.getElementById('shuffle-options').checked=test?!!test.delivery?.shuffleOptions:true;
       const qe = document.getElementById('questions-editor'); qe.innerHTML = '';
       const qs = test?.questions?.length ? test.questions : [{text:'',options:['',''],correctIndex:0}];
       qs.forEach((q,i) => qe.appendChild(questionBlock(q,i)));
@@ -340,7 +346,9 @@
         if (correctIndex < 0) throw new Error(`Question ${i+1}: select a correct answer.`);
         return { text, type, timeLimitSeconds, options, correctIndex };
       });
-      return { title, description, questions };
+      const questionsPerAttempt=Number(document.getElementById('questions-per-attempt').value||questions.length);if(!Number.isInteger(questionsPerAttempt)||questionsPerAttempt<1||questionsPerAttempt>questions.length)throw Error('Questions per attempt must be between 1 and the question bank size.');
+      const delivery={questionsPerAttempt,shuffleQuestions:document.getElementById('shuffle-questions').checked,shuffleOptions:document.getElementById('shuffle-options').checked};
+      return { title, description, questions, delivery };
     }
 
     async function loadTests() {
