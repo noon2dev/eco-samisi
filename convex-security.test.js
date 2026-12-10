@@ -29,3 +29,14 @@ test('retake grants are owner-only, consumed once and preserve both attempts and
   const monitor=await call('monitor',{testId:'test',actorId:'teacher'});assert.equal(monitor.find(a=>a.id===first.id).isLatest,false);assert.equal(monitor.find(a=>a.id===second.id).isLatest,true);
  }finally{if(previous===undefined)delete process.env.PROFILE_WRITE_SECRET;else process.env.PROFILE_WRITE_SECRET=previous;}
 });
+
+test('creation retries return the same saved test, scoped to the teacher',async()=>{
+ const previous=process.env.PROFILE_WRITE_SECRET;process.env.PROFILE_WRITE_SECRET=secret;
+ try{const mod=await load('convex/tests.js');const docs=new Map();let inserts=0;
+  const ctx={db:{get:async id=>docs.get(id),insert:async(table,value)=>{const id='test-'+(++inserts);docs.set(id,{...value,_id:id});return id;},query:()=>({withIndex(name,fn){const filters=[];const q={eq(key,value){filters.push([key,value]);return q;}};fn(q);return{unique:async()=>[...docs.values()].find(doc=>filters.every(([key,value])=>doc[key]===value))||null};}})}};
+  const payload={teacherTelegramId:'teacher',creationRequestId:'workflow-123',title:'Econometrics',questions:[{text:'Question',options:['A','B'],correctIndex:0}]};
+  const call=args=>mod.create._handler(ctx,{...args,_serverProof:proof('tests:create',args)});
+  const a=await call(payload),b=await call(payload);assert.equal(a._id,b._id);assert.equal(a.roomId,b.roomId);assert.equal(inserts,1);
+  const other=await call({...payload,teacherTelegramId:'other-teacher'});assert.notEqual(other._id,a._id);assert.equal(inserts,2);
+ }finally{if(previous===undefined)delete process.env.PROFILE_WRITE_SECRET;else process.env.PROFILE_WRITE_SECRET=previous;}
+});

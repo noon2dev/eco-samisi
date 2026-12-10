@@ -54,12 +54,17 @@ export const listAll = query("tests:listAll", {
 export const create = mutation("tests:create", {
   args: {
     teacherTelegramId: v.string(),
+    creationRequestId:v.optional(v.string()),
     title: v.string(),
     description: v.optional(v.string()),
     questions: v.array(questionValidator),
     delivery:v.optional(v.object({questionsPerAttempt:v.number(),shuffleQuestions:v.boolean(),shuffleOptions:v.boolean()})),
   },
   handler: async (ctx, args) => {
+    if(args.creationRequestId){
+      if(!/^[a-zA-Z0-9_-]{8,100}$/.test(args.creationRequestId))throw Error('Invalid creation request.');
+      const existing=await ctx.db.query('tests').withIndex('by_creation_request',q=>q.eq('teacherTelegramId',args.teacherTelegramId).eq('creationRequestId',args.creationRequestId)).unique();if(existing)return existing;
+    }
     const title = String(args.title || "").trim();
     if (!title) throw new Error("Title is required");
     const questions = normalizeQuestions(args.questions);
@@ -67,6 +72,7 @@ export const create = mutation("tests:create", {
     const roomId = await generateUniqueRoomId(ctx);
     const id = await ctx.db.insert("tests", {
       title,
+      ...(args.creationRequestId?{creationRequestId:args.creationRequestId}:{}),
       description: String(args.description || "").trim(),
       teacherTelegramId: String(args.teacherTelegramId),
       roomId,

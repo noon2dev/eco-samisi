@@ -1790,5 +1790,133 @@ window.SamisiTranslations = {
   "Ask a question or describe a test…": [
     "Savol bering yoki testni tavsiflang…",
     "Задайте вопрос или опишите тест…"
+  ],
+  "Test saved": [
+    "Test saqlandi",
+    "Тест сохранён"
+  ],
+  "Test saved. Your room code is ready.": [
+    "Test saqlandi. Xona kodingiz tayyor.",
+    "Тест сохранён. Код комнаты готов."
+  ],
+  "Demo test saved. Changes stay in this session.": [
+    "Namuna test saqlandi. O‘zgarishlar shu seansda qoladi.",
+    "Демонстрационный тест сохранён. Изменения остаются в этом сеансе."
+  ],
+  "Open saved test": [
+    "Saqlangan testni ochish",
+    "Открыть сохранённый тест"
+  ],
+  "Working on your request…": [
+    "So‘rovingiz bajarilmoqda…",
+    "Выполняем ваш запрос…"
+  ],
+  "Task not completed": [
+    "Vazifa bajarilmadi",
+    "Задача не выполнена"
+  ],
+  "Task completed": [
+    "Vazifa bajarildi",
+    "Задача выполнена"
+  ],
+  "Retry task": [
+    "Qayta urinish",
+    "Повторить задачу"
+  ],
+  "Your test is saved and ready to open.": [
+    "Testingiz saqlandi va ochishga tayyor.",
+    "Ваш тест сохранён и готов к открытию."
+  ],
+  "Questions are ready for review.": [
+    "Savollar tekshirishga tayyor.",
+    "Вопросы готовы к проверке."
+  ],
+  "Continuing in the teacher workspace…": [
+    "O‘qituvchi bo‘limida davom etilmoqda…",
+    "Продолжаем в кабинете преподавателя…"
+  ],
+  "Saving your test…": [
+    "Testingiz saqlanmoqda…",
+    "Сохраняем ваш тест…"
+  ],
+  "The server did not confirm a saved test. Please try again.": [
+    "Server test saqlanganini tasdiqlamadi. Qayta urinib ko‘ring.",
+    "Сервер не подтвердил сохранение теста. Попробуйте ещё раз."
+  ],
+  "Generate a question set before saving.": [
+    "Saqlashdan oldin savollar to‘plamini yarating.",
+    "Создайте набор вопросов перед сохранением."
+  ],
+  "This draft belongs to another account. Generate a new question set.": [
+    "Bu qoralama boshqa hisobga tegishli. Yangi savollar to‘plamini yarating.",
+    "Этот черновик принадлежит другому аккаунту. Создайте новый набор вопросов."
+  ],
+  "This draft has expired or belongs to another account. Generate a new question set.": [
+    "Qoralama eskirgan yoki boshqa hisobga tegishli. Yangi savollar to‘plamini yarating.",
+    "Черновик устарел или принадлежит другому аккаунту. Создайте новый набор вопросов."
+  ],
+  "The draft has no questions. Generate a new question set.": [
+    "Qoralamada savollar yo‘q. Yangi savollar to‘plamini yarating.",
+    "В черновике нет вопросов. Создайте новый набор вопросов."
+  ],
+  "Open a test draft before saving.": [
+    "Saqlashdan oldin test qoralamasini oching.",
+    "Откройте черновик теста перед сохранением."
+  ],
+  "A question task is already running. Wait for it to finish.": [
+    "Savollar vazifasi allaqachon bajarilmoqda. Tugashini kuting.",
+    "Задача с вопросами уже выполняется. Дождитесь её завершения."
+  ],
+  "Another test is being saved. Wait for it to finish.": [
+    "Boshqa test saqlanmoqda. Tugashini kuting.",
+    "Другой тест сохраняется. Дождитесь завершения."
+  ],
+  "The assistant returned the wrong answer format. Please try again.": [
+    "AI noto‘g‘ri javob shaklini qaytardi. Qayta urinib ko‘ring.",
+    "ИИ вернул неверный формат ответа. Попробуйте ещё раз."
+  ],
+  "The question set contains duplicate questions. Please try again.": [
+    "To‘plamda takroriy savollar bor. Qayta urinib ko‘ring.",
+    "В наборе есть повторяющиеся вопросы. Попробуйте ещё раз."
+  ],
+  "Written questions need an accepted answer.": [
+    "Yozma savollar uchun qabul qilinadigan javob kerak.",
+    "Для письменных вопросов нужен допустимый ответ."
+  ],
+  "The local demo includes up to 5 sample questions. Sign in with a real account to generate larger sets.": [
+    "Mahalliy sinovda 5 tagacha namuna savol bor. Kattaroq to‘plam yaratish uchun haqiqiy hisobingizga kiring.",
+    "В локальной демонстрации доступно до 5 примеров вопросов. Для больших наборов войдите в настоящий аккаунт."
+  ],
+  "The server returned an unreadable response. Please try again.": [
+    "Server javobini o‘qib bo‘lmadi. Qayta urinib ko‘ring.",
+    "Не удалось прочитать ответ сервера. Попробуйте ещё раз."
+  ],
+  "The request timed out. Please try again.": [
+    "So‘rov vaqti tugadi. Qayta urinib ko‘ring.",
+    "Время ожидания истекло. Попробуйте ещё раз."
+  ],
+  "In this demo I will use the sample econometrics questions.": [
+    "Sinov rejimida ekonometrika bo‘yicha namuna savollardan foydalanaman.",
+    "В демонстрации использую пример вопросов по эконометрике."
+  ],
+  "Website actions are not ready. Reload this page and retry.": [
+    "Sayt amallari tayyor emas. Sahifani yangilang va qayta urinib ko‘ring.",
+    "Действия сайта ещё не готовы. Обновите страницу и повторите."
+  ],
+  "The task did not finish. Please retry.": [
+    "Vazifa tugamadi. Qayta urinib ko‘ring.",
+    "Задача не завершилась. Попробуйте ещё раз."
+  ],
+  "The assistant returned invalid website actions. Please retry the task.": [
+    "AI noto‘g‘ri sayt amallarini qaytardi. Vazifani qayta bajaring.",
+    "ИИ вернул некорректные действия сайта. Повторите задачу."
+  ],
+  "Open student test ↗": [
+    "Talaba testini ochish ↗",
+    "Открыть тест студента ↗"
+  ],
+  "Multiple choice and written answers. Ready for your review.": [
+    "Variantli va yozma javoblar. Tekshirishingizga tayyor.",
+    "Варианты ответов и письменные вопросы. Готово к проверке."
   ]
 };

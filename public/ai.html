@@ -84,7 +84,7 @@
     </div>
 
     <section id="question-builder" class="generator-panel hidden" aria-label="Question builder">
-      <div class="row" style="display:flex;justify-content:space-between;gap:12px;margin-bottom:12px"><div><h2 style="margin:0 0 3px">Build a question set</h2><p class="muted" style="margin:0">Four options. One answer. Ready for your review.</p></div><button id="close-question-builder" type="button" aria-label="Close question builder">Close</button></div>
+      <div class="row" style="display:flex;justify-content:space-between;gap:12px;margin-bottom:12px"><div><h2 style="margin:0 0 3px">Build a question set</h2><p class="muted" style="margin:0">Multiple choice and written answers. Ready for your review.</p></div><button id="close-question-builder" type="button" aria-label="Close question builder">Close</button></div>
       <div class="generator-fields"><div><label for="question-topic">Topic or learning objective</label><input id="question-topic" maxlength="500" placeholder="e.g. Correlation and linear regression"></div><div><label for="question-count">Questions</label><input id="question-count" type="number" min="1" max="15" value="5"></div></div>
       <div class="generator-actions"><div><label for="question-difficulty">Difficulty</label><select id="question-difficulty"><option>Introductory</option><option selected>Intermediate</option><option>Advanced</option></select></div><div><label for="question-language">Language</label><select id="question-language"><option>English</option><option>Uzbek</option><option>Russian</option></select></div><button id="generate-questions" type="button" class="primary" style="align-self:end">Generate questions</button></div>
       <div id="generator-status" class="status" role="status" aria-live="polite"></div><div id="generated-questions" class="generator-output"></div><div id="generator-actions" class="generator-actions hidden"><button id="copy-questions" type="button">Copy question set</button><button id="use-question-draft" type="button" class="primary">Review in test editor ↗</button></div>
@@ -177,6 +177,13 @@
           meta.appendChild(span);
         }
         row.appendChild(meta);
+        if(msg.role==='assistant'&&msg._taskState){
+          const task=document.createElement('div');task.className='chat-task-result';task.setAttribute('role','status');
+          const text=document.createElement('strong');text.textContent=msg._taskState==='running'?'Working on your request…':msg._taskError?'Task not completed':msg._savedTest?'Test saved':'Task completed';task.append(text);
+          if(msg._taskError){const error=document.createElement('p');error.textContent=msg._taskError;task.append(error);const retry=document.createElement('button');retry.type='button';retry.textContent='Retry task';retry.onclick=()=>maybeRunSiteActions(msg,true);task.append(retry);}
+          if(msg._savedTest){const name=document.createElement('p');name.dataset.userContent='';name.textContent=msg._savedTest.title;const room=document.createElement('code');room.textContent=msg._savedTest.roomId;const link=document.createElement('a');link.className='btn small-btn';link.href='/teacher.html?edit='+encodeURIComponent(msg._savedTest.testId);link.textContent='Open saved test';task.append(name,room,link);}
+          row.append(task);
+        }
         wrap.appendChild(row);
       }
       if(followLatest)scrollMessages();else wrap.scrollTop=previousScroll;
@@ -231,27 +238,31 @@
       if (!m) return [];
       try {
         const parsed = JSON.parse(m[1].trim());
-        return Array.isArray(parsed) ? parsed : [];
-      } catch { return []; }
+        if(!Array.isArray(parsed))throw Error('Invalid action list');return parsed;
+      } catch { throw Error('The assistant returned invalid website actions. Please retry the task.'); }
     }
 
     function stripSiteActions(text) {
       return String(text || '').replace(/```site-actions\s*[\s\S]*?```/ig, '').trim();
     }
 
-    async function maybeRunSiteActions(msg) {
-      if (!msg || msg.role !== 'assistant' || msg._actionsRan) return;
-      const actions = extractSiteActions(msg.content || '');
-      if (!actions.length) return;
-      msg._actionsRan = true;
-      msg.content = stripSiteActions(msg.content || '');
-      renderMessages();
-      if (window.AgentActions?.runActions) {
-        setStatus('Performing website actions...');
-        try { await window.AgentActions.runActions(actions); setStatus('Actions completed.'); }
-        catch (e) { setStatus('Action failed: ' + (e.message || 'unknown'), true); }
-      }
+    async function maybeRunSiteActions(msg,retry=false) {
+      if(!msg||msg.role!=='assistant'||msg._taskState==='running'||(msg._actionsRan&&!retry))return;
+      let actions;
+      try{actions=msg._actions||extractSiteActions(msg.content||'');}catch(e){msg._taskState='failed';msg._taskError=e.message;setStatus(e.message,true);renderMessages();return;}
+      if(!actions.length)return;
+      msg._actions=actions;msg._workflowId ||= crypto.randomUUID();msg._actionsRan=true;msg._taskState='running';msg._taskError='';msg.content='Working on your request…';document.getElementById('send-btn').disabled=true;document.getElementById('stop-btn').disabled=false;renderMessages();
+      try{
+        if(!window.AgentActions?.runActions)throw Error('Website actions are not ready. Reload this page and retry.');
+        setStatus('Performing website actions...');const outcome=await window.AgentActions.runActions(actions,{workflowId:msg._workflowId});
+        if(outcome?.status==='navigated'){msg.content='Continuing in the teacher workspace…';setStatus(msg.content);return;}
+        if(outcome?.status!=='completed')throw Error('The task did not finish. Please retry.');
+        msg._savedTest=outcome.results.filter(result=>result.kind==='test').at(-1)||null;msg._taskState='completed';
+        msg.content=msg._savedTest?'Your test is saved and ready to open.':outcome.results.some(result=>result.kind==='draft')?'Questions are ready for review.':'Actions completed.';setStatus(msg.content);
+      }catch(e){msg._taskState='failed';msg._taskError=e.name==='AbortError'?'Stopped.':e.message;msg.content='Task not completed';setStatus(msg._taskError,true);}
+      finally{if(!abortController){document.getElementById('send-btn').disabled=false;document.getElementById('stop-btn').disabled=true;}renderMessages();}
     }
+    window.addEventListener('samisi:agent-state',event=>setStatus('Step '+event.detail.step+' of '+event.detail.total));
 
     async function sendMessage() {
       const input = document.getElementById('input');
@@ -328,7 +339,7 @@
     }
 
     document.getElementById('send-btn').addEventListener('click', sendMessage);
-    document.getElementById('stop-btn').addEventListener('click', () => { if (abortController) abortController.abort(); });
+    document.getElementById('stop-btn').addEventListener('click', () => { if (abortController) abortController.abort(); window.AgentActions?.stop(); });
     document.getElementById('reset-btn').addEventListener('click', () => resetSession().catch(e => setStatus(e.message, true)));
     document.getElementById('upload-btn').addEventListener('click', () => document.getElementById('file-input').click());
     document.getElementById('file-input').addEventListener('change', async (e) => {

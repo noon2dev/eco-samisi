@@ -25,6 +25,8 @@
     [/^Attempt (\d+)$/, (m,l)=>l==='uz'?`${m[1]}-urinish`:`Попытка ${m[1]}`],
     [/^(\d+) of (\d+) questions per attempt( · Randomized)?$/, (m,l)=>l==='uz'?`Har bir urinishda ${m[2]} tadan ${m[1]} ta savol${m[3]?' · Tasodifiy':''}`:`${m[1]} из ${m[2]} вопросов на попытку${m[3]?' · Случайный порядок':''}`],
     [/^(\d+)–(\d+) min total$/, (m,l)=>l==='uz'?`Jami ${m[1]}–${m[2]} daqiqa`:`Всего ${m[1]}–${m[2]} мин`],
+    [/^Step (\d+) of (\d+)$/, (m,l)=>l==='uz'?`${m[2]} bosqichdan ${m[1]}-bosqich`:`Шаг ${m[1]} из ${m[2]}`],
+    [/^Test saved. Room code: (.+)$/, (m,l)=>l==='uz'?`Test saqlandi. Xona kodi: ${m[1]}`:`Тест сохранён. Код комнаты: ${m[1]}`],
     [/^Question (\d+) \/ (\d+) · (\d+) answered$/, (m,l)=>l==='uz'?`Savol ${m[1]} / ${m[2]} · ${m[3]} ta javob`:`Вопрос ${m[1]} / ${m[2]} · отвечено: ${m[3]}`],
     [/^Question (\d+) of (\d+)$/, (m,l) => l==='uz' ? `${m[2]} ta savoldan ${m[1]}-savol` : `Вопрос ${m[1]} из ${m[2]}`],
     [/^Question (\d+)$/, (m,l) => l==='uz' ? `${m[1]}-savol` : `Вопрос ${m[1]}`],

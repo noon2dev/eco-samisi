@@ -23,3 +23,18 @@ test('HTTP preview carries bank settings through consent, retake access and CSV 
   const details=await call('/api/teacher/tests/'+bank._id+'/results.csv?details=answers');assert.equal((await details.text()).split('\r\n').length,3);
  }finally{server.closeIdleConnections();await new Promise(resolve=>server.close(resolve));}
 });
+
+test('chat creation requests finish with a saved test and repeated saves retain one room',async()=>{
+ const {createTestWorkflow}=await import('./public/test-workflow.js');
+ const app=express();app.use(express.json());app.use(cookieSession({name:'task_test_session',keys:['test-only-task-key'],sameSite:'lax'}));app.use(createPreviewMiddleware());
+ const server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));const base='http://127.0.0.1:'+server.address().port;let cookie='';
+ async function api(path,options={}){const r=await fetch(base+path,{method:options.body?'POST':'GET',headers:{...(cookie?{Cookie:cookie}:{}),...(options.body?{'Content-Type':'application/json'}:{})},body:options.body?JSON.stringify(options.body):undefined});if(path==='/api/preview/login')cookie=r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');if(!r.ok)throw Error((await r.json()).error);return r.headers.get('content-type').includes('json')?r.json():r.text();}
+ try{
+  await api('/api/preview/login',{body:{}});const stream=await api('/api/ai/chat',{body:{message:'Make a test with 2 mixed questions for econometrics.',language:'English'}});
+  const chunk=stream.split('\n\n').filter(Boolean).map(line=>JSON.parse(line.replace(/^data: /,''))).find(data=>data.type==='token');
+  const actions=JSON.parse(chunk.token.match(/```site-actions\s*([\s\S]*?)```/)[1]);assert.equal(actions[0].type,'create_test');assert.equal(actions[0].count,2);
+  const workflow=createTestWorkflow({api,makeId:()=> 'http-workflow-123'});const saved=await workflow.create(actions[0],{requestId:'http-workflow-123'});assert.ok(saved.roomId);assert.equal(saved.questions.length,2);assert.deepEqual(saved.questions.map(q=>q.type),['choice','text']);
+  assert.equal((await workflow.create(actions[0],{requestId:'http-workflow-123'})).roomId,saved.roomId);const listing=await api('/api/teacher/tests');assert.equal(listing.tests.length,2);
+  assert.equal((await api('/api/tests/'+saved.roomId+'/info')).test.questionCount,2);
+ }finally{server.closeIdleConnections();await new Promise(resolve=>server.close(resolve));}
+});

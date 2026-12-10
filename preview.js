@@ -61,6 +61,7 @@ export function createPreviewMiddleware() {
     if (route === "/api/ai/questions" && req.method === "POST") {
       let requested;
       try { requested = normalizeQuestionRequest(req.body); } catch(error) { return res.status(400).json({ error: error.message }); }
+      if(requested.count>5)return res.status(400).json({error:'The local demo includes up to 5 sample questions. Sign in with a real account to generate larger sets.'});
       return res.json(sampleQuestionSet(requested.language, requested.count));
     }
     if (route === "/api/admin/admins" && req.method === "GET") return res.json({ admins: [user.telegramId] });
@@ -72,6 +73,7 @@ export function createPreviewMiddleware() {
       if (req.method === "GET") return res.json({ tests });
       if (req.method === "POST") {
         try {
+        if(req.body.creationRequestId){if(!/^[a-zA-Z0-9_-]{8,100}$/.test(req.body.creationRequestId))return res.status(400).json({error:'Invalid creation request.'});const existing=tests.find(t=>t.creationRequestId===req.body.creationRequestId&&t.teacherTelegramId===user.telegramId);if(existing)return res.json({test:existing});}
         const delivery=normalizeDelivery(req.body.delivery,(req.body.questions||[]).length);
         const test = { ...req.body, delivery, questions:(req.body.questions||[]).map(normalizeQuestion), _id: crypto.randomUUID(), roomId: crypto.randomBytes(3).toString("hex").toUpperCase(), teacherTelegramId: user.telegramId, createdAt: Date.now(), updatedAt: Date.now() };
         tests.push(test);
@@ -117,7 +119,13 @@ export function createPreviewMiddleware() {
     }
     if (route === "/api/ai/messages") return res.json({ messages });
     if (route === "/api/ai/chat" && req.method === "POST") {
-      const content = req.body?.language === "Uzbek" ? "Bu dizaynni sinash uchun namuna javob. O‘qituvchi bo‘limida namuna testni tahrirlashingiz yoki DEMO01 xonasini sinashingiz mumkin. Haqiqiy AI javoblari uchun o‘z hisobingiz bilan kiring." : req.body?.language === "Russian" ? "Это пример ответа для демонстрации. Вы можете отредактировать пробный тест в кабинете преподавателя или открыть комнату DEMO01. Чтобы получать настоящие ответы ИИ, войдите со своим аккаунтом." : "This is a sample response for the design preview. You can explore the Teacher panel, edit a sample test, or try room DEMO01. Live AI responses are available after signing in with a real account.";
+      let content = req.body?.language === "Uzbek" ? "Bu dizaynni sinash uchun namuna javob. O‘qituvchi bo‘limida namuna testni tahrirlashingiz yoki DEMO01 xonasini sinashingiz mumkin. Haqiqiy AI javoblari uchun o‘z hisobingiz bilan kiring." : req.body?.language === "Russian" ? "Это пример ответа для демонстрации. Вы можете отредактировать пробный тест в кабинете преподавателя или открыть комнату DEMO01. Чтобы получать настоящие ответы ИИ, войдите со своим аккаунтом." : "This is a sample response for the design preview. You can explore the Teacher panel, edit a sample test, or try room DEMO01. Live AI responses are available after signing in with a real account.";
+      const instruction=String(req.body?.message||'').toLowerCase();
+      if(/(?:make|create|build|yarat|tuz|созда|сдела|состав)/u.test(instruction)&&/(?:test|quiz|question|savol|тест|вопрос)/u.test(instruction)){
+        const count=Number(instruction.match(/\b(\d+)\b/)?.[1]||3);
+        if(count<1||count>5)content='The local demo includes up to 5 sample questions. Sign in with a real account to generate larger sets.';
+        else{const action={type:/(?:test|quiz|тест)/u.test(instruction)?'create_test':'generate_questions',topic:'Introduction to econometrics',count,language:req.body?.language||'English',difficulty:'Introductory',format:/(?:mixed|aralash|смеш)/u.test(instruction)?'mixed':/(?:written|yozma|письмен)/u.test(instruction)?'text':'choice'};content=(req.body?.language==='Uzbek'?'Sinov rejimida ekonometrika bo‘yicha namuna savollardan foydalanaman.':req.body?.language==='Russian'?'В демонстрации использую пример вопросов по эконометрике.':'In this demo I will use the sample econometrics questions.')+'\n\n```site-actions\n'+JSON.stringify([action])+'\n```';}
+      }
       messages.push({ id: crypto.randomUUID(), role: "user", content: String(req.body.message || ""), createdAt: Date.now() }, { id: crypto.randomUUID(), role: "assistant", content, createdAt: Date.now() });
       res.type("text/event-stream");
       return res.end(`data: ${JSON.stringify({ type: "token", token: content })}\n\ndata: ${JSON.stringify({ type: "done", provider: "Demo", model: "Sample responses" })}\n\n`);

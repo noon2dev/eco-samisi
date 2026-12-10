@@ -128,6 +128,7 @@
     let currentUser = null;
     let tests = [];
     let editingId = null;
+    let creationRequestId=null,savePromise=null,importedDraft=null;
 
     function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
     function closeAccountMenu(){ document.getElementById('account-dropdown').classList.remove('open'); document.getElementById('avatar-btn').setAttribute('aria-expanded','false'); }
@@ -304,6 +305,7 @@
 
     function openEditor(test=null) {
       editingId = test?._id || null;
+      creationRequestId=editingId?null:crypto.randomUUID();
       document.getElementById('editor-title').textContent = test ? 'Edit test' : 'New test';
       document.getElementById('test-title').value = test?.title || '';
       document.getElementById('test-desc').value = test?.description || '';
@@ -357,6 +359,29 @@
       renderTests();
     }
 
+    async function saveCurrentTest() {
+      if(savePromise)return savePromise;
+      if(document.getElementById('editor-card').classList.contains('hidden'))throw Error('Open a test draft before saving.');
+      const err=document.getElementById('editor-error');err.textContent='';
+      const payload=collectEditorData(),id=editingId;
+      if(!id)payload.creationRequestId=creationRequestId;
+      document.getElementById('save-test-btn').disabled=true;
+      savePromise=(async()=>{
+        const data=await api(id?'/api/teacher/tests/'+encodeURIComponent(id):'/api/teacher/tests',{method:id?'PUT':'POST',body:JSON.stringify(payload)});
+        if(!data.test?._id||!data.test.roomId)throw Error('The server did not confirm a saved test. Please try again.');
+        const saved=data.test;
+        if(importedDraft&&sessionStorage.getItem('samisi-question-draft')===importedDraft)sessionStorage.removeItem('samisi-question-draft');
+        importedDraft=null;closeEditor();tests=[saved,...tests.filter(test=>test._id!==saved._id)];renderTests();
+        document.getElementById('status').textContent='Test saved. Room code: '+saved.roomId;
+        return saved;
+      })();
+      try{return await savePromise;}finally{savePromise=null;document.getElementById('save-test-btn').disabled=false;}
+    }
+    let resolveWorkspace,rejectWorkspace;
+    const workspaceReady=new Promise((resolve,reject)=>{resolveWorkspace=resolve;rejectWorkspace=reject;});
+    workspaceReady.catch(()=>{});
+    window.TeacherWorkspace={ready:workspaceReady,save:saveCurrentTest,open:openEditor,collect:collectEditorData};
+
     async function init() {
       const status = document.getElementById('status');
       const accessMessage = document.getElementById('access-message');
@@ -367,20 +392,32 @@
         if (!currentUser) {
           status.textContent = 'Sign in with Telegram first.';
           accessMessage.textContent = 'No logged-in Telegram user found. Go back to the login page and sign in.';
-          accessMessage.classList.remove('hidden'); return;
+          accessMessage.classList.remove('hidden');rejectWorkspace(Error(accessMessage.textContent)); return;
         }
         if (!currentUser.isTeacher && !currentUser.isAdmin) {
           status.textContent = 'Access denied.';
           accessMessage.textContent = 'This Telegram account is not assigned as a teacher.';
-          accessMessage.classList.remove('hidden'); return;
+          accessMessage.classList.remove('hidden');rejectWorkspace(Error(accessMessage.textContent)); return;
         }
         status.textContent = `Signed in as ${currentUser.fullName || [currentUser.firstName,currentUser.lastName].filter(Boolean).join(' ') || currentUser.username || currentUser.telegramId}.`;
         document.getElementById('teacher-content').classList.remove('hidden');
         await loadTests();
         if (new URLSearchParams(location.search).get('draft') === 'ai') {
-          try { const draft = JSON.parse(sessionStorage.getItem('samisi-question-draft') || 'null'); if(draft && draft.userId === currentUser.telegramId && Date.now()-draft.createdAt < 3600000) { openEditor(draft.test); sessionStorage.removeItem('samisi-question-draft'); document.getElementById('editor-title').textContent = 'Review AI questions'; } } catch {}
+          const stored=sessionStorage.getItem('samisi-question-draft');
+          if(stored){
+            try{
+              const draft=JSON.parse(stored);
+              if(String(draft.userId)!==String(currentUser.telegramId)||!Number.isFinite(draft.createdAt)||Date.now()-draft.createdAt>3600000||draft.createdAt>Date.now()+60000)throw Error('This draft has expired or belongs to another account. Generate a new question set.');
+              if(!draft.test?.questions?.length)throw Error('The draft has no questions. Generate a new question set.');
+              openEditor(draft.test);if(/^[a-zA-Z0-9_-]{8,100}$/.test(draft.creationRequestId||''))creationRequestId=draft.creationRequestId;importedDraft=stored;document.getElementById('editor-title').textContent='Review AI questions';
+            }catch(e){document.getElementById('editor-error').textContent=e.message;throw e;}
+          }
+        }else{
+          const editId=new URLSearchParams(location.search).get('edit');if(editId){const saved=tests.find(test=>test._id===editId);if(saved)openEditor(saved);}
         }
+        resolveWorkspace(currentUser);
       } catch (e) {
+        rejectWorkspace(e);
         status.textContent = 'Failed to load teacher page.';
         accessMessage.textContent = e.message; accessMessage.classList.remove('hidden');
       }
@@ -394,15 +431,7 @@
     });
     document.getElementById('cancel-edit-btn').addEventListener('click', closeEditor);
     document.getElementById('save-test-btn').addEventListener('click', async () => {
-      const err = document.getElementById('editor-error');
-      err.textContent = '';
-      try {
-        const payload = collectEditorData();
-        if (editingId) await api('/api/teacher/tests/' + encodeURIComponent(editingId), { method:'PUT', body: JSON.stringify(payload) });
-        else await api('/api/teacher/tests', { method:'POST', body: JSON.stringify(payload) });
-        closeEditor();
-        await loadTests();
-      } catch (e) { err.textContent = e.message; }
+      try { await saveCurrentTest(); } catch (e) { document.getElementById('editor-error').textContent = e.message; }
     });
 
     document.getElementById('avatar-btn').addEventListener('click', (e)=>{ e.stopPropagation(); toggleAccountMenu(); });

@@ -26,7 +26,7 @@ Watermarks and copy/print/context-menu restrictions deter copying. Browsers cann
 
 ## AI and access
 
-All AI HTTP routes require teacher or administrator access. AI drafts support choice, written and mixed assessments, per-question time suggestions and individual question reviews. Teachers review and save drafts. Guided website actions are restricted to teacher-workspace navigation and drafting controls; they cannot publish, delete, change permissions or end student attempts. Escape stops a running action sequence.
+All AI HTTP routes require teacher or administrator access. AI drafts support choice, written and mixed assessments, per-question time suggestions and individual question reviews. Teachers can review and save drafts. An explicit teacher request to create a test uses one asynchronous `create_test` action that waits for validated generation and a confirmed save, then presents the real room code. Draft-only requests use `generate_questions`. Saves use an owner-scoped creation request ID so retrying a lost response returns the same test. Failed generation remains an error and never becomes generic fallback questions. Guided website actions are restricted to teacher-workspace navigation, drafting and saving tests; they cannot delete, change permissions or end student attempts. Escape stops a running action sequence.
 
 All database functions require an HMAC proof from the Express server, bound to the function, payload and expiry. Attempt operations also enforce owner identity. This closes direct access to answer keys, role assignments, settings and AI data through the public Convex endpoint.
 

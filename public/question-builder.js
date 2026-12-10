@@ -1,57 +1,37 @@
 (() => {
-  let generated = null;
-  const panel = document.getElementById('question-builder');
-  const output = document.getElementById('generated-questions');
-  const status = document.getElementById('generator-status');
-  const button = document.getElementById('generate-questions');
-  const open = () => { panel.classList.remove('hidden'); document.getElementById('question-topic').focus(); };
-  document.getElementById('open-question-builder').addEventListener('click', open);
-  document.getElementById('close-question-builder').addEventListener('click', () => panel.classList.add('hidden'));
-  document.addEventListener('click', event => {
-    const suggestion = event.target.closest('[data-prompt]');
-    if (!suggestion) return;
-    if (suggestion.dataset.prompt === 'questions') return open();
-    const input = document.getElementById('input'); input.value = window.I18n.t(suggestion.dataset.prompt); input.focus();
-  });
-  const formatLabel=document.createElement('label');formatLabel.textContent='Answer format';
-  const formatSelect=document.createElement('select');formatSelect.id='question-format';for(const[value,label]of [['choice','Multiple choice'],['text','Written answer'],['mixed','Mixed assessment']]){const option=document.createElement('option');option.value=value;option.textContent=label;formatSelect.append(option);}formatLabel.append(formatSelect);button.before(formatLabel);
-  button.addEventListener('click', async () => {
-    button.disabled = true; generated = null; output.replaceChildren();
-    document.getElementById('generator-actions').classList.add('hidden'); status.textContent = 'Preparing your question set…';
-    try {
-      const request = { format:formatSelect.value, topic: document.getElementById('question-topic').value, count: Number(document.getElementById('question-count').value), difficulty: document.getElementById('question-difficulty').value, language: document.getElementById('question-language').value };
-      const response = await fetch('/api/ai/questions', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(request) });
-      const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Generation failed');
-      if(data.isPreview&&request.format!=='choice'){data.questions=data.questions.map((q,index)=>request.format==='text'||index%2?{text:q.text,type:'text',options:[],correctIndex:-1,acceptedAnswers:[q.options[q.correctIndex]],timeLimitSeconds:60}:q);}
-      generated = data;
-      const title = document.createElement('h3'); title.textContent = data.title; output.append(title);
-      data.questions.forEach((q,index) => {
-        const item = document.createElement('div'); item.className='generated-question';
-        const heading=document.createElement('strong'); heading.textContent=`${index+1}. ${q.text}`; item.append(heading);
-        const list=document.createElement('ol'); list.type='A'; q.options.forEach(option=>{const li=document.createElement('li');li.textContent=option;list.append(li);});item.append(list);
-        const answer=document.createElement('div');answer.className='answer';answer.textContent='Correct answer: '+(q.type==='text'?(q.acceptedAnswers||[]).join(' / '):String.fromCharCode(65+q.correctIndex))+' · '+(q.timeLimitSeconds||60)+'s';item.append(answer);item.tabIndex=0;
-        const check=document.createElement('button');check.type='button';check.id='check-generated-'+index;check.className='small-btn';check.textContent='Ask AI to check';const feedback=document.createElement('p');feedback.className='question-review';feedback.dataset.userContent='';feedback.setAttribute('role','status');check.onclick=async()=>{check.disabled=true;feedback.textContent=window.I18n.t('Checking accuracy and timing…');try{const response=await fetch('/api/ai/review-question',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,language:request.language})});const data=await response.json();if(!response.ok)throw Error(data.error);feedback.textContent=data.review;}catch(e){feedback.textContent=e.message;}finally{check.disabled=false;}};item.append(check,feedback);output.append(item);
-      });
-      const review=document.createElement('div');review.className='review-controls';let reviewIndex=0;const reviewLabel=document.createElement('span');const reviewNext=document.createElement('button');reviewNext.type='button';reviewNext.textContent='Review next question';const reviewAll=document.createElement('button');reviewAll.type='button';reviewAll.textContent='Show all questions';const syncReview=()=>{const items=output.querySelectorAll('.generated-question');items.forEach((item,i)=>item.hidden=i!==reviewIndex);reviewLabel.textContent='Review '+(reviewIndex+1)+' / '+items.length;reviewNext.disabled=reviewIndex===items.length-1;};reviewNext.onclick=()=>{reviewIndex++;syncReview();};reviewAll.onclick=()=>{output.querySelectorAll('.generated-question').forEach(item=>item.hidden=false);review.classList.add('hidden');};review.append(reviewLabel,reviewNext,reviewAll);output.prepend(review);syncReview();
-      status.textContent = data.isPreview ? 'Demo: these are sample econometrics questions. Sign in with a real account for generation on your topic.' : 'Ready for review. Check the questions and answer key before sharing.';
-      document.getElementById('generator-actions').classList.remove('hidden');
-      const me=await fetch('/api/me').then(r=>r.json());
-      document.getElementById('use-question-draft').classList.toggle('hidden',!(me.user?.isTeacher||me.user?.isAdmin));
-    } catch(error) { status.textContent=error.message; }
-    finally { button.disabled=false; }
-  });
-  document.getElementById('copy-questions').addEventListener('click', async () => {
-    if (!generated) return;
-    const text=generated.title+'\n\n'+generated.questions.map((q,i)=>`${i+1}. ${q.text}\n${q.options.map((o,j)=>String.fromCharCode(65+j)+'. '+o).join('\n')}\n${window.I18n.t('Correct answer')}: ${q.type==='text'?(q.acceptedAnswers||[]).join(' / '):String.fromCharCode(65+q.correctIndex)}`).join('\n\n');
-    try{await navigator.clipboard.writeText(text);status.textContent='Question set copied.';}catch{status.textContent='Copy unavailable. You can still review the questions here.';}
-  });
-  document.getElementById('use-question-draft').addEventListener('click', async () => {
-    if(!generated)return;
-    try{
-      const me=await fetch('/api/me').then(r=>r.json());
-      if(!(me.user?.isTeacher||me.user?.isAdmin))throw new Error('Teacher access is required to create a test.');
-      sessionStorage.setItem('samisi-question-draft',JSON.stringify({userId:me.user.telegramId,createdAt:Date.now(),test:{title:generated.title,description:generated.description,questions:generated.questions}}));
-      location.href='/teacher.html?draft=ai';
-    }catch(error){status.textContent=error.message;}
-  });
+ const $=id=>document.getElementById(id),panel=$('question-builder'),output=$('generated-questions'),status=$('generator-status'),button=$('generate-questions');
+ let generated=null,controller=null,pending=null,savedTest=null;
+ const moduleReady=import('/test-workflow.js');
+ const workflowReady=moduleReady.then(({createTestWorkflow})=>createTestWorkflow({onStatus:text=>{status.textContent=text;}}));
+ const formatLabel=document.createElement('label');formatLabel.textContent='Answer format';const formatSelect=document.createElement('select');formatSelect.id='question-format';for(const[value,label]of [['choice','Multiple choice'],['text','Written answer'],['mixed','Mixed assessment']]){const option=document.createElement('option');option.value=value;option.textContent=label;formatSelect.append(option);}formatLabel.append(formatSelect);button.before(formatLabel);
+ const saveButton=document.createElement('button');saveButton.type='button';saveButton.id='save-generated-test';saveButton.className='primary';saveButton.textContent='Save test';$('generator-actions').append(saveButton);
+ const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.className='hidden';cancelButton.textContent='Stop';cancelButton.onclick=()=>controller?.abort();button.after(cancelButton);
+ const result=document.createElement('div');result.className='saved-test-result hidden';result.id='saved-test-result';result.setAttribute('role','status');$('generator-actions').after(result);
+ const open=()=>{panel.classList.remove('hidden');$('question-topic').focus();};
+ function values(){return{topic:$('question-topic').value,count:Number($('question-count').value),difficulty:$('question-difficulty').value,language:$('question-language').value,format:formatSelect.value};}
+ function fill(request){$('question-topic').value=request.topic;$('question-count').value=request.count;$('question-difficulty').value=request.difficulty;$('question-language').value=request.language;formatSelect.value=request.format;}
+ function busy(value){cancelButton.classList.toggle('hidden',!value);button.disabled=value;saveButton.disabled=value;$('use-question-draft').disabled=value;}
+ function showSaved(test){savedTest=test;result.replaceChildren();result.classList.remove('hidden');const heading=document.createElement('strong');heading.textContent='Test saved';const name=document.createElement('p');name.dataset.userContent='';name.textContent=test.title;const room=document.createElement('code');room.textContent=test.roomId;const links=document.createElement('div');links.className='row';for(const[url,label]of [['/teacher.html?edit='+encodeURIComponent(test._id),'Open saved test'],['/test.html?room='+encodeURIComponent(test.roomId),'Open student test ↗']]){const a=document.createElement('a');a.className='btn small-btn';a.href=url;a.textContent=label;links.append(a);}result.append(heading,name,room,links);saveButton.disabled=true;status.textContent=generated?.isPreview?'Demo test saved. Changes stay in this session.':'Test saved. Your room code is ready.';}
+ function render(set,request){generated=set;savedTest=null;output.replaceChildren();result.classList.add('hidden');const title=document.createElement('h3');title.dataset.userContent='';title.textContent=set.title;output.append(title);
+  set.questions.forEach((q,index)=>{const item=document.createElement('div');item.className='generated-question';const heading=document.createElement('strong');heading.dataset.userContent='';heading.textContent=`${index+1}. ${q.text}`;item.append(heading);const list=document.createElement('ol');list.type='A';for(const option of q.options||[]){const li=document.createElement('li');li.dataset.userContent='';li.textContent=option;list.append(li);}item.append(list);const key=document.createElement('div');key.className='answer';key.textContent='Correct answer: '+(q.type==='text'?q.acceptedAnswers.join(' / '):String.fromCharCode(65+q.correctIndex))+' · '+(q.timeLimitSeconds||60)+'s';item.append(key);const check=document.createElement('button');check.type='button';check.className='small-btn';check.id='check-generated-'+index;check.textContent='Ask AI to check';const feedback=document.createElement('p');feedback.className='question-review';feedback.dataset.userContent='';check.onclick=async()=>{check.disabled=true;try{const {requestJson}=await moduleReady;feedback.textContent=window.I18n.t('Checking accuracy and timing…');const data=await requestJson('/api/ai/review-question',{body:{question:q,language:request.language}});feedback.textContent=data.review;}catch(e){feedback.textContent=e.message;}finally{check.disabled=false;}};item.append(check,feedback);output.append(item);});
+  let index=0;const controls=document.createElement('div');controls.className='review-controls';const label=document.createElement('span'),next=document.createElement('button'),all=document.createElement('button');next.type=all.type='button';next.textContent='Review next question';all.textContent='Show all questions';const sync=()=>{output.querySelectorAll('.generated-question').forEach((item,i)=>item.hidden=i!==index);label.textContent='Review '+(index+1)+' / '+set.questions.length;next.disabled=index===set.questions.length-1;};next.onclick=()=>{index++;sync();};all.onclick=()=>{output.querySelectorAll('.generated-question').forEach(item=>item.hidden=false);controls.classList.add('hidden');};controls.append(label,next,all);output.prepend(controls);sync();$('generator-actions').classList.remove('hidden');saveButton.disabled=false;
+  status.textContent=set.isPreview?'Demo: these are sample econometrics questions. Sign in with a real account for generation on your topic.':'Ready for review. Check the questions and answer key before sharing.';
+ }
+ async function generate(input=values()){
+  if(pending)return pending;const {normalizeGenerationInput}=await moduleReady;const request=normalizeGenerationInput(input);fill(request);open();controller=new AbortController();busy(true);generated=null;output.replaceChildren();$('generator-actions').classList.add('hidden');result.classList.add('hidden');
+  pending=(async()=>{const workflow=await workflowReady;const set=await workflow.generate(request,{signal:controller.signal});render(set,request);return set;})();
+  try{return await pending;}catch(e){status.textContent=e.name==='AbortError'?'Stopped.':e.message;throw e;}finally{pending=null;busy(false);}
+ }
+ async function save(){if(pending)return pending;if(!generated)throw Error('Generate a question set before saving.');controller=new AbortController();busy(true);pending=(async()=>{const test=await(await workflowReady).save({signal:controller.signal});showSaved(test);return test;})();try{return await pending;}catch(e){status.textContent=e.name==='AbortError'?'Stopped.':e.message;throw e;}finally{pending=null;busy(false);if(!result.classList.contains('hidden'))saveButton.disabled=true;}}
+ async function create(input,options={}){
+  if(pending)throw Error('A question task is already running. Wait for it to finish.');const {normalizeGenerationInput}=await moduleReady;const request=normalizeGenerationInput(input);fill(request);open();controller=new AbortController();options.signal?.addEventListener('abort',()=>controller?.abort(),{once:true});if(options.signal?.aborted)controller.abort();busy(true);result.classList.add('hidden');$('generator-actions').classList.add('hidden');
+  pending=(async()=>{const workflow=await workflowReady;const test=await workflow.create(request,{signal:controller.signal,requestId:options.requestId});render({...test,isPreview:workflow.getDraft()?.isPreview===true},request);showSaved(test);return test;})();
+  try{return await pending;}catch(e){status.textContent=e.name==='AbortError'?'Stopped.':e.message;throw e;}finally{pending=null;busy(false);if(!result.classList.contains('hidden'))saveButton.disabled=true;}
+ }
+ async function transfer(){if(savedTest){location.href='/teacher.html?edit='+encodeURIComponent(savedTest._id);return{navigated:true};}if(!generated)throw Error('Generate a question set before saving.');const workflow=await workflowReady,user=await workflow.teacher();if(String(user.telegramId)!==workflow.getDraftOwner())throw Error('This draft belongs to another account. Generate a new question set.');sessionStorage.setItem('samisi-question-draft',JSON.stringify({userId:String(user.telegramId),createdAt:Date.now(),creationRequestId:workflow.getRequestId(),test:{title:generated.title,description:generated.description,questions:generated.questions}}));location.href='/teacher.html?draft=ai';return{navigated:true};}
+ window.QuestionBuilder={open,generate,save,create,transfer,cancel:()=>controller?.abort(),ready:workflowReady};
+ $('open-question-builder').onclick=open;$('close-question-builder').onclick=()=>panel.classList.add('hidden');button.onclick=()=>generate().catch(e=>status.textContent=e.message);saveButton.onclick=()=>save().catch(e=>status.textContent=e.message);
+ $('use-question-draft').onclick=()=>transfer().catch(e=>status.textContent=e.message);
+ $('copy-questions').onclick=async()=>{if(!generated)return;try{await navigator.clipboard.writeText(generated.title+'\n\n'+generated.questions.map((q,i)=>`${i+1}. ${q.text}\n${(q.options||[]).map((o,j)=>String.fromCharCode(65+j)+'. '+o).join('\n')}\n${window.I18n.t('Correct answer')}: ${q.type==='text'?q.acceptedAnswers.join(' / '):String.fromCharCode(65+q.correctIndex)}`).join('\n\n'));status.textContent='Question set copied.';}catch{status.textContent='Copy unavailable. You can still review the questions here.';}};
+ document.addEventListener('click',event=>{const suggestion=event.target.closest('[data-prompt]');if(!suggestion)return;if(suggestion.dataset.prompt==='questions')open();else{$('input').value=window.I18n.t(suggestion.dataset.prompt);$('input').dispatchEvent(new Event('input',{bubbles:true}));$('input').focus();}});
 })();
