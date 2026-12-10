@@ -142,6 +142,7 @@
       wrap.innerHTML = '';
       if (!messages.length) {
         wrap.innerHTML = '<div class="empty">'+(window.SamisiFace || '')+'<h2>What shall we work on?</h2><p>Turn a question into understanding, or an idea into your next assessment.</p><div class="prompt-grid"><button type="button" data-prompt="questions"><strong>Create a question set ↗</strong>Multiple choice, with an answer key</button><button type="button" data-prompt="Explain correlation and regression with a simple example."><strong>Make it make sense ↗</strong>Break down a difficult concept</button><button type="button" data-prompt="Help me make a study plan. Ask about my subject and available time."><strong>Plan my next step ↗</strong>A focused study plan</button><button type="button" data-prompt="Help me review a topic. Ask me one practice question at a time and explain each answer."><strong>Practise together ↗</strong>One question at a time</button></div></div>';
+        window.dispatchEvent(new Event('samisi:messages-rendered'));
         return;
       }
       for (const msg of messages) {
