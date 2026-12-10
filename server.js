@@ -1,23 +1,20 @@
 import "dotenv/config";
+import {extractUploadText} from "./document-extraction.js";
 import {exportResults} from "./assessment-results.js";
 import {normalizeQuestion} from "./assessment-model.js";
 import {signingMessage} from "./server-auth.js";
 import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
 import express from "express";
 import cookieSession from "cookie-session";
 import multer from "multer";
-import mammoth from "mammoth";
 import { ConvexHttpClient } from "convex/browser";
 import { anyApi, getFunctionName } from "convex/server";
 import { AI_MODELS, resolveAiModel, fetchProviderModels, chatWithFallback } from "./ai-provider.js";
 import { normalizeQuestionRequest, parseQuestionSet } from "./question-generation.js";
 import { createPreviewMiddleware, isLocalPreview } from "./preview.js";
 
-const require = createRequire(import.meta.url);
-const pdfParse = require("pdf-parse");
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -306,26 +303,6 @@ async function ensureActiveAiSession(telegramId) {
     session = await convex.mutation(api.ai.createSession, { telegramId, durationMs: config.sessionDurationMs });
   }
   return { session, config };
-}
-
-async function extractUploadText(file) {
-  if (!file) throw new Error("No file uploaded");
-  const name = String(file.originalname || "upload");
-  const ext = path.extname(name).toLowerCase();
-  const mime = String(file.mimetype || "").toLowerCase();
-  if (ext === ".txt" || mime === "text/plain") {
-    const text = file.buffer.toString("utf8");
-    return { name, text };
-  }
-  if (ext === ".pdf" || mime === "application/pdf") {
-    const data = await pdfParse(file.buffer);
-    return { name, text: String(data.text || "") };
-  }
-  if (ext === ".docx" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
-    const result = await mammoth.extractRawText({ buffer: file.buffer });
-    return { name, text: String(result.value || "") };
-  }
-  throw new Error("Unsupported file type. Upload PDF, DOCX, or TXT.");
 }
 
 function buildAiSystemPrompt({ user, session, pageContext }) {
