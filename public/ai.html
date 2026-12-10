@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <title>AI Assistant - Eco SamISI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,11 +59,12 @@
   <link rel="icon" type="image/webp" href="/assets/samisi-logo.webp">
   <link rel="apple-touch-icon" href="/assets/samisi-logo.webp">
   <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/chat-layout.css">
   <script src="/translations.js"></script>
   <script src="/i18n.js"></script>
   <script src="/app-shell.js" defer></script>
 </head>
-<body>
+<body data-screen="ai">
   <div class="page">
     <nav class="nav">
       <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>Eco SamISI</a>
@@ -90,19 +91,20 @@
     </section>
     <div class="layout">
       <section class="chat-card">
-        <div class="messages" id="messages"><div class="empty">Start a conversation. This session remembers context until you reset it.</div></div>
+        <div class="messages" id="messages" role="region" aria-label="Conversation" tabindex="0"><div class="empty">Start a conversation. This session remembers context until you reset it.</div></div>
         <div class="composer">
           <div class="composer-row">
-            <textarea id="input" placeholder="Ask anything about this website, tests, or upload a document..." rows="2"></textarea>
-            <button class="primary" id="send-btn" type="button">Send</button>
+            <label for="input" class="chat-input-label">Message SamISI</label>
+            <textarea id="input" placeholder="Ask a question or describe a test…" rows="1"></textarea>
+            <button class="primary" id="send-btn" type="button"><span>Send</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button id="stop-btn" type="button" disabled>Stop</button>
           </div>
           <div class="toolbar">
             <input id="file-input" type="file" accept=".pdf,.docx,.txt" style="display:none">
-            <button id="upload-btn" type="button">Upload document</button>
-            <span class="file-label" id="file-label">No document in session</span>
+            <button id="upload-btn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m8 13 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9" stroke-linecap="round"/></svg><span>Upload document</span></button>
+            <span class="file-label" id="file-label">No document in session</span><span class="composer-hint">Enter to send · Shift + Enter for a new line</span>
           </div>
-          <div class="status" id="status"></div>
+          <div class="status" id="status" role="status" aria-live="polite"></div>
         </div>
       </section>
     </div>
@@ -135,6 +137,8 @@
 
     function renderMessages() {
       const wrap = document.getElementById('messages');
+      const followLatest=wrap.scrollHeight-wrap.scrollTop-wrap.clientHeight<100;
+      const previousScroll=wrap.scrollTop;
       wrap.innerHTML = '';
       if (!messages.length) {
         wrap.innerHTML = '<div class="empty">'+(window.SamisiFace || '')+'<h2>What shall we work on?</h2><p>Turn a question into understanding, or an idea into your next assessment.</p><div class="prompt-grid"><button type="button" data-prompt="questions"><strong>Create a question set ↗</strong>Multiple choice, with an answer key</button><button type="button" data-prompt="Explain correlation and regression with a simple example."><strong>Make it make sense ↗</strong>Break down a difficult concept</button><button type="button" data-prompt="Help me make a study plan. Ask about my subject and available time."><strong>Plan my next step ↗</strong>A focused study plan</button><button type="button" data-prompt="Help me review a topic. Ask me one practice question at a time and explain each answer."><strong>Practise together ↗</strong>One question at a time</button></div></div>';
@@ -174,7 +178,8 @@
         row.appendChild(meta);
         wrap.appendChild(row);
       }
-      scrollMessages();
+      if(followLatest)scrollMessages();else wrap.scrollTop=previousScroll;
+      window.dispatchEvent(new Event('samisi:messages-rendered'));
     }
 
     async function api(path, options = {}) {
@@ -257,6 +262,8 @@
       const assistantMsg = { role: 'assistant', content: '' };
       messages.push(assistantMsg);
       renderMessages();
+      scrollMessages();
+      window.dispatchEvent(new Event('samisi:messages-rendered'));
 
       const sendBtn = document.getElementById('send-btn');
       const stopBtn = document.getElementById('stop-btn');
@@ -330,7 +337,7 @@
       try { await uploadDocument(file); } catch (err) { setStatus(err.message, true); }
     });
     document.getElementById('input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMessage(); }
     });
 
     (async () => {
@@ -346,5 +353,6 @@
       }
     })();
   </script>
+  <script src="/chat-layout.js" defer></script>
 </body>
 </html>

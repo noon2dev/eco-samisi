@@ -1,0 +1,59 @@
+/* The conversation owns the scroll area; the composer stays within the viewport. */
+body[data-screen="ai"]{height:var(--studio-viewport-height,100dvh);overflow:hidden;overscroll-behavior:none}
+body[data-screen="ai"] .page{height:100%;min-height:0;max-width:1320px;padding:16px 24px max(14px,env(safe-area-inset-bottom));gap:0;overflow:hidden}
+body[data-screen="ai"] .nav{flex-shrink:0;min-height:60px;padding:0 0 12px;margin:0 0 16px;gap:14px}
+body[data-screen="ai"] .header{flex-shrink:0;align-items:center;gap:14px;margin:0 0 18px}
+body[data-screen="ai"] .header h1{font-family:inherit;font-size:28px;font-weight:650;letter-spacing:-.9px;line-height:1.2;margin:0}
+body[data-screen="ai"] .header .eyebrow{margin:0 0 5px;font-size:9px;letter-spacing:1.7px}
+body[data-screen="ai"] .header .sub{margin-top:6px;line-height:1.4;font-size:12px}
+body[data-screen="ai"] .header .actions{width:auto;flex-wrap:nowrap;flex-shrink:0}
+body[data-screen="ai"] .header .actions button{height:38px;min-height:38px;font-size:12px;padding:0 14px}
+body[data-screen="ai"] .layout{position:relative;flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px;overflow:hidden}
+body[data-screen="ai"] .layout:has(#question-builder:not(.hidden)){grid-template-columns:minmax(0,1fr) minmax(310px,400px)}
+body[data-screen="ai"] .chat-card{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;padding:0;overflow:hidden;border-radius:20px;border:1px solid #dce7ec;background:#fff;box-shadow:0 4px 24px #163a4905}
+body[data-screen="ai"] .messages{flex:1;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-gutter:stable;padding:28px max(24px,calc((100% - 840px)/2));gap:24px;scrollbar-width:thin;scrollbar-color:#d6e3e8 transparent}
+body[data-screen="ai"] .msg{min-width:0;flex-shrink:0;width:100%}
+body[data-screen="ai"] .msg.user{width:auto;max-width:min(640px,88%)}
+body[data-screen="ai"] .msg.assistant{max-width:820px}
+body[data-screen="ai"] .bubble{padding:17px 20px;font-size:14px;line-height:1.8;overflow-wrap:anywhere}
+body[data-screen="ai"] .msg.user .bubble{background:#eaf4f3;color:#173f4a;border:1px solid #deeeec;border-radius:18px 18px 5px 18px;white-space:pre-wrap}
+body[data-screen="ai"] .msg.assistant .bubble{background:transparent;border:0;border-radius:0;padding:3px 0;color:var(--ink)}
+body[data-screen="ai"] .bubble p{color:inherit;line-height:inherit}
+body[data-screen="ai"] .bubble li{margin:5px 0}
+body[data-screen="ai"] .bubble table{display:block;overflow:auto;max-width:100%;margin:16px 0}
+body[data-screen="ai"] .bubble pre{max-width:100%;font-size:12px;background:#153541;line-height:1.7}
+body[data-screen="ai"] .meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#81939d;font-size:10px;margin-top:10px}
+body[data-screen="ai"] .msg.user .meta:empty{display:none}
+body[data-screen="ai"] .meta button{background:transparent;border-color:transparent;color:var(--muted);min-height:28px}
+body[data-screen="ai"] .meta button:hover{background:#f1f6f7;border-color:var(--hairline)}
+body[data-screen="ai"] .empty{flex-shrink:0;width:100%;max-width:580px;margin:auto;padding:24px 8px;text-align:center}
+body[data-screen="ai"] .empty h2{font-size:29px;letter-spacing:-1px;margin:14px 0 10px}
+body[data-screen="ai"] .empty p{font-size:13px;line-height:1.7;max-width:390px}
+body[data-screen="ai"] .prompt-grid{gap:10px}
+body[data-screen="ai"] .prompt-grid button{padding:15px;border-radius:12px;background:#f8fafb;border-color:#e5edf0;font-size:12px;line-height:1.65}
+body[data-screen="ai"] .prompt-grid button strong{margin-bottom:3px;font-size:12px}
+body[data-screen="ai"] .composer{flex:0 0 auto;z-index:3;margin:0;border-top:1px solid #e8eff2;background:#fff;padding:14px max(24px,calc((100% - 840px)/2)) 12px}
+body[data-screen="ai"] .composer-row{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-end;gap:8px;padding:7px;border:1px solid #ccdfe3;border-radius:16px;background:#f9fbfc;transition:border-color .15s,box-shadow .15s}
+body[data-screen="ai"] .composer-row:focus-within{border-color:#70aeb2;box-shadow:0 0 0 3px #087f8609}
+body[data-screen="ai"] .composer textarea{flex:1 1 auto;width:0;min-width:0;min-height:46px;max-height:min(144px,22dvh);height:46px;border:0;border-radius:10px;outline:none!important;box-shadow:none!important;background:transparent;resize:none;padding:11px 10px;font-size:15px;line-height:24px;scrollbar-width:thin;overflow:auto}
+body[data-screen="ai"] .composer-row button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;min-height:42px;height:42px;padding:0 14px;border-radius:11px;font-size:12px;margin-bottom:2px}
+body[data-screen="ai"] #send-btn svg{width:15px;height:15px}
+body[data-screen="ai"] #stop-btn:disabled{display:none}
+body[data-screen="ai"] .toolbar{margin:8px 2px 0;min-height:28px;gap:8px;flex-wrap:nowrap}
+body[data-screen="ai"] .toolbar button{display:inline-flex;align-items:center;gap:6px;height:28px;min-height:28px;padding:0 8px;background:transparent;border-color:transparent;white-space:nowrap;font-size:11px;color:var(--muted)}
+body[data-screen="ai"] .toolbar button:hover{background:#eff5f6;color:var(--ink)}
+body[data-screen="ai"] .toolbar svg{width:15px;height:15px;flex-shrink:0}
+body[data-screen="ai"] .file-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:#84959f}
+body[data-screen="ai"] .composer-hint{margin-left:auto;font-size:10px;color:#84959f;white-space:nowrap}
+body[data-screen="ai"] .composer .status{font-size:11px;line-height:1.5;margin:6px 4px 0;min-height:0;max-height:52px;overflow:auto;overflow-wrap:anywhere}
+body[data-screen="ai"] .composer .status:empty{display:none}
+body[data-screen="ai"] .chat-input-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+body[data-screen="ai"] .jump-to-latest{position:absolute;z-index:4;bottom:calc(var(--composer-height,140px) + 12px);left:50%;transform:translateX(-50%);min-height:34px;height:34px;padding:0 13px;background:white;border:1px solid #dce7ec;box-shadow:0 3px 12px #143b4b10;border-radius:20px;font-size:11px;color:var(--body)}
+body[data-screen="ai"] #question-builder{grid-column:2;grid-row:1;margin:0;min-height:0;overflow:auto;overscroll-behavior:contain;background:#fff;border-radius:18px;padding:20px;scrollbar-width:thin}
+body[data-screen="ai"] #question-builder .row{align-items:flex-start}
+body[data-screen="ai"] #question-builder h2{font-size:20px;line-height:1.35}
+body[data-screen="ai"] .app-footer{display:none}
+@media(max-width:900px){body[data-screen="ai"] .composer-hint{display:none}body[data-screen="ai"] .layout:has(#question-builder:not(.hidden)){grid-template-columns:minmax(0,1fr)}body[data-screen="ai"] #question-builder{position:absolute;inset:0 0 var(--composer-height,140px);z-index:5;border-radius:18px 18px 0 0;grid-column:auto;box-shadow:0 5px 18px #1535410a}body[data-screen="ai"] .header .eyebrow{display:none}}
+@media(max-width:720px){body[data-screen="ai"] .page{padding:10px 12px max(8px,env(safe-area-inset-bottom))}body[data-screen="ai"] .nav{min-height:44px;gap:8px;padding-bottom:10px;margin-bottom:12px}body[data-screen="ai"] .brand img{width:34px;height:34px}body[data-screen="ai"] .workspace-nav{padding-top:8px;gap:2px}body[data-screen="ai"] .workspace-nav a{font-size:11px;padding:6px 9px}body[data-screen="ai"] .header{gap:8px;margin:0 2px 12px;flex-wrap:nowrap}body[data-screen="ai"] .header h1{font-size:22px;letter-spacing:-.7px}body[data-screen="ai"] .header .sub{display:none}body[data-screen="ai"] .header .actions{gap:6px}body[data-screen="ai"] .header .actions button{font-size:10px;min-height:34px;height:34px;padding:0 9px}body[data-screen="ai"] .chat-card{border-radius:16px}body[data-screen="ai"] .messages{padding:22px 18px;gap:20px}body[data-screen="ai"] .bubble{font-size:14px;padding:12px 14px}body[data-screen="ai"] .msg.assistant .bubble{padding:0}body[data-screen="ai"] .composer{padding:10px 10px 8px}body[data-screen="ai"] .composer-row{gap:4px;padding:5px;border-radius:13px}body[data-screen="ai"] .composer-row button{padding:0 10px;gap:5px;height:40px;min-height:40px}body[data-screen="ai"] .composer textarea{font-size:16px;padding:10px 7px}body[data-screen="ai"] .toolbar{gap:5px;margin-top:5px}body[data-screen="ai"] .toolbar button{font-size:10px;padding:0 5px}body[data-screen="ai"] .empty{padding:20px 0}body[data-screen="ai"] .empty h2{font-size:25px}body[data-screen="ai"] .prompt-grid{grid-template-columns:1fr 1fr;gap:8px}body[data-screen="ai"] .prompt-grid button{font-size:11px;padding:12px}body[data-screen="ai"] .prompt-grid button strong{font-size:11px}body[data-screen="ai"].keyboard-open .workspace-nav,body[data-screen="ai"].keyboard-open .header{display:none}body[data-screen="ai"].keyboard-open .nav{margin-bottom:8px}body[data-screen="ai"] #question-builder{padding:16px;border-radius:16px 16px 0 0}}
+@media(max-width:380px){body[data-screen="ai"] .header h1{font-size:20px}body[data-screen="ai"] .header .actions button{padding:0 7px}body[data-screen="ai"] .prompt-grid{grid-template-columns:1fr}}
+@media(max-height:550px){body[data-screen="ai"] .header .eyebrow,body[data-screen="ai"] .header .sub{display:none}body[data-screen="ai"] .header{margin-bottom:8px}body[data-screen="ai"] .nav{margin-bottom:10px}body[data-screen="ai"] .empty{padding:12px 0}body[data-screen="ai"] .empty>.assistant-face{display:none}}

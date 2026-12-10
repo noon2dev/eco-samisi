@@ -1770,5 +1770,25 @@ window.SamisiTranslations = {
   "No retake has been authorized. Ask your teacher.": [
     "Qayta urinishga ruxsat berilmagan. O‘qituvchingizga murojaat qiling.",
     "Пересдача не разрешена. Обратитесь к преподавателю."
+  ],
+  "Conversation": [
+    "Suhbat",
+    "Переписка"
+  ],
+  "Message SamISI": [
+    "SamISI’ga xabar",
+    "Сообщение SamISI"
+  ],
+  "Latest messages ↓": [
+    "So‘nggi xabarlar ↓",
+    "Последние сообщения ↓"
+  ],
+  "Enter to send · Shift + Enter for a new line": [
+    "Yuborish: Enter · Yangi qator: Shift + Enter",
+    "Отправить: Enter · Новая строка: Shift + Enter"
+  ],
+  "Ask a question or describe a test…": [
+    "Savol bering yoki testni tavsiflang…",
+    "Задайте вопрос или опишите тест…"
   ]
 };
