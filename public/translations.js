@@ -1,4 +1,16 @@
 window.SamisiTranslations = {
+  "Ask AI to check": [
+    "AI bilan tekshirish",
+    "Проверить с ИИ"
+  ],
+  "Checking accuracy and timing…": [
+    "Aniqlik va vaqt tekshirilmoqda…",
+    "Проверяем точность и время…"
+  ],
+  "Enter your teacher’s room code to join an assessment.": [
+    "Testga kirish uchun o‘qituvchingiz bergan xona kodini kiriting.",
+    "Введите код комнаты преподавателя, чтобы присоединиться к тесту."
+  ],
   "Learning workspace": [
     "Ta’lim maydoni",
     "Учебное пространство"
@@ -1334,5 +1346,329 @@ window.SamisiTranslations = {
   "Looking away pauses the questions. Face the screen to resume; your answers are kept.": [
     "Boshqa tomonga qarasangiz, savollar to‘xtatiladi. Davom etish uchun ekranga qarang; javoblaringiz saqlanadi.",
     "Если вы отвернётесь, вопросы будут приостановлены. Посмотрите на экран, чтобы продолжить; ответы сохраняются."
+  ],
+  "Your classroom, in one place.": [
+    "Sinfingiz — yagona maydonda.",
+    "Ваш класс — в одном пространстве."
+  ],
+  "Build timed assessments, share a room and supervise every attempt.": [
+    "Vaqtli testlar yarating, xona kodini ulashing va har bir urinishni kuzating.",
+    "Создавайте тесты с таймером, делитесь кодом комнаты и наблюдайте за каждой попыткой."
+  ],
+  "Live monitor": [
+    "Jonli kuzatuv",
+    "Наблюдение"
+  ],
+  "Live supervision": [
+    "Jonli nazorat",
+    "Наблюдение в реальном времени"
+  ],
+  "Participants": [
+    "Ishtirokchilar",
+    "Участники"
+  ],
+  "Close monitor": [
+    "Kuzatuvni yopish",
+    "Закрыть наблюдение"
+  ],
+  "Camera images refresh about every 2.5 seconds. Only active participants who accepted camera sharing appear here. Images are not recorded.": [
+    "Kamera tasvirlari taxminan har 2,5 soniyada yangilanadi. Bu yerda faqat tasvir ulashishga rozilik bergan faol ishtirokchilar ko‘rinadi. Tasvirlar yozib olinmaydi.",
+    "Кадры камеры обновляются примерно каждые 2,5 секунды. Здесь отображаются только активные участники, согласившиеся на передачу изображения. Запись не ведётся."
+  ],
+  "In progress": [
+    "Jarayonda",
+    "В процессе"
+  ],
+  "Submitted": [
+    "Topshirilgan",
+    "Сдано"
+  ],
+  "Focus violation": [
+    "Diqqat qoidasi buzilgan",
+    "Нарушение фокуса"
+  ],
+  "Ended by teacher": [
+    "O‘qituvchi yakunlagan",
+    "Завершено преподавателем"
+  ],
+  "Flagged for review": [
+    "Tekshirish uchun belgilangan",
+    "Отмечено для проверки"
+  ],
+  "Finished": [
+    "Yakunlangan",
+    "Завершено"
+  ],
+  "Waiting for camera": [
+    "Kamera kutilmoqda",
+    "Ожидание камеры"
+  ],
+  "End attempt": [
+    "Urinishni yakunlash",
+    "Завершить попытку"
+  ],
+  "Activity": [
+    "Faoliyat",
+    "События"
+  ],
+  "Camera unavailable": [
+    "Kamera mavjud emas",
+    "Камера недоступна"
+  ],
+  "Attempt finished": [
+    "Urinish yakunlandi",
+    "Попытка завершена"
+  ],
+  "No live image": [
+    "Jonli tasvir yo‘q",
+    "Нет изображения"
+  ],
+  "No incidents": [
+    "Hodisa qayd etilmagan",
+    "Событий нет"
+  ],
+  "Answer format": [
+    "Javob shakli",
+    "Формат ответа"
+  ],
+  "Multiple choice": [
+    "Variantli savol",
+    "Выбор ответа"
+  ],
+  "Written answer": [
+    "Yozma javob",
+    "Письменный ответ"
+  ],
+  "Mixed assessment": [
+    "Aralash test",
+    "Смешанный тест"
+  ],
+  "Time limit (seconds)": [
+    "Vaqt chegarasi (soniya)",
+    "Лимит времени (секунды)"
+  ],
+  "Accepted answers · one per line": [
+    "Qabul qilinadigan javoblar · har biri alohida qatorda",
+    "Допустимые ответы · по одному в строке"
+  ],
+  "Enter the correct answer": [
+    "To‘g‘ri javobni kiriting",
+    "Введите правильный ответ"
+  ],
+  "Exact matching ignores capital letters and extra spaces. Add alternative spellings or equivalent numbers as separate answers.": [
+    "Tekshirishda katta-kichik harflar va ortiqcha bo‘shliqlar hisobga olinmaydi. Muqobil yozilishlar yoki teng sonlarni alohida javob sifatida kiriting.",
+    "Регистр и лишние пробелы не учитываются. Добавляйте альтернативные написания или эквивалентные числа отдельными ответами."
+  ],
+  "Question time must be 10–3600 seconds.": [
+    "Savol vaqti 10–3600 soniya bo‘lishi kerak.",
+    "Время на вопрос должно составлять 10–3600 секунд."
+  ],
+  "Enter question text and at least one accepted answer.": [
+    "Savol matni va kamida bitta qabul qilinadigan javobni kiriting.",
+    "Введите текст вопроса и хотя бы один допустимый ответ."
+  ],
+  "Choose one answer": [
+    "Bitta javobni tanlang",
+    "Выберите один ответ"
+  ],
+  "Your answer": [
+    "Javobingiz",
+    "Ваш ответ"
+  ],
+  "Type your answer": [
+    "Javobingizni yozing",
+    "Введите ответ"
+  ],
+  "Time remaining": [
+    "Qolgan vaqt",
+    "Оставшееся время"
+  ],
+  "Finish assessment": [
+    "Testni yakunlash",
+    "Завершить тест"
+  ],
+  "Save and next": [
+    "Saqlash va keyingisi",
+    "Сохранить и далее"
+  ],
+  "Answers save automatically": [
+    "Javoblar avtomatik saqlanadi",
+    "Ответы сохраняются автоматически"
+  ],
+  "All changes saved": [
+    "Barcha o‘zgarishlar saqlandi",
+    "Все изменения сохранены"
+  ],
+  "Connection lost · retrying": [
+    "Aloqa uzildi · qayta urinilmoqda",
+    "Нет соединения · повторная попытка"
+  ],
+  "Connection lost · reconnecting": [
+    "Aloqa uzildi · qayta ulanmoqda",
+    "Нет соединения · переподключение"
+  ],
+  "Submission pending · reconnect to finish": [
+    "Topshirish kutilmoqda · yakunlash uchun qayta ulaning",
+    "Отправка ожидается · восстановите соединение"
+  ],
+  "Enter an answer before continuing.": [
+    "Davom etishdan oldin javob kiriting.",
+    "Введите ответ перед продолжением."
+  ],
+  "Read the rules, allow your camera and face the screen to begin.": [
+    "Qoidalarni o‘qing, kameraga ruxsat bering va boshlash uchun ekranga qarang.",
+    "Прочитайте правила, разрешите доступ к камере и посмотрите на экран."
+  ],
+  "Keep one face visible and face the screen. The question timer continues while the camera is paused.": [
+    "Kadrda bitta yuz ko‘rinsin va ekranga qarang. Kamera to‘xtatilganda savol taymeri ishlashda davom etadi.",
+    "В кадре должно быть одно лицо, обращённое к экрану. Таймер вопроса продолжает идти при паузе камеры."
+  ],
+  "During this test, low-resolution camera images are shared live with your teacher. Images are kept briefly in memory and are not recorded. Face-position estimates are reminders for teacher review, not proof of cheating.": [
+    "Test vaqtida kameraning past o‘lchamli tasvirlari o‘qituvchingizga jonli uzatiladi. Tasvirlar xotirada qisqa vaqt saqlanadi va yozib olinmaydi. Yuz holati haqidagi taxminlar o‘qituvchi tekshirishi uchun eslatma, qoidabuzarlik isboti emas.",
+    "Во время теста кадры камеры низкого разрешения передаются преподавателю. Кадры кратковременно хранятся в памяти; запись не ведётся. Оценка положения лица — подсказка для преподавателя, а не доказательство списывания."
+  ],
+  "Each question has its own timer. Looking away hides the question while the timer continues. Your first tab or app switch immediately submits the attempt and flags it for teacher review. No warning is given.": [
+    "Har bir savolning o‘z taymeri bor. Boshqa tomonga qarasangiz, savol yashiriladi, ammo vaqt davom etadi. Boshqa yorliq yoki ilovaga birinchi o‘tishdayoq test darhol topshiriladi va o‘qituvchi tekshirishi uchun belgilanadi. Ogohlantirish berilmaydi.",
+    "У каждого вопроса свой таймер. Если вы отвернётесь, вопрос скроется, но отсчёт продолжится. При первом переходе в другую вкладку или приложение попытка немедленно отправится и будет отмечена для проверки. Предупреждения не будет."
+  ],
+  "I understand the rules and agree to share my camera with the supervising teacher.": [
+    "Qoidalarni tushundim va kamera tasvirini nazoratchi o‘qituvchiga uzatishga roziman.",
+    "Я понимаю правила и согласен передавать изображение камеры преподавателю."
+  ],
+  "Assessment finished": [
+    "Test yakunlandi",
+    "Тест завершён"
+  ],
+  "Back to overview": [
+    "Asosiy sahifaga qaytish",
+    "Вернуться к обзору"
+  ],
+  "Your answers have been submitted.": [
+    "Javoblaringiz topshirildi.",
+    "Ваши ответы отправлены."
+  ],
+  "Your teacher ended this attempt.": [
+    "O‘qituvchingiz bu urinishni yakunladi.",
+    "Преподаватель завершил эту попытку."
+  ],
+  "The time limit has been reached. Your saved answers were submitted.": [
+    "Ajratilgan vaqt tugadi. Saqlangan javoblaringiz topshirildi.",
+    "Время истекло. Сохранённые ответы отправлены."
+  ],
+  "The test ended because you switched tabs or apps. Your entered answers were submitted and this attempt was flagged for teacher review.": [
+    "Boshqa yorliq yoki ilovaga o‘tganingiz sababli test yakunlandi. Kiritilgan javoblaringiz topshirildi va urinish o‘qituvchi tekshirishi uchun belgilandi.",
+    "Тест завершён из-за перехода в другую вкладку или приложение. Введённые ответы отправлены, а попытка отмечена для проверки преподавателем."
+  ],
+  "Sign in before starting the test.": [
+    "Testni boshlashdan oldin hisobingizga kiring.",
+    "Войдите в аккаунт перед началом теста."
+  ],
+  "Workspace control": [
+    "Maydon boshqaruvi",
+    "Управление пространством"
+  ],
+  "People, access and a clear overview.": [
+    "Foydalanuvchilar, ruxsatlar va umumiy ko‘rinish.",
+    "Пользователи, доступ и общая картина."
+  ],
+  "Assign teacher access, review activity and keep your learning workspace running. AI tools are available to teachers and administrators only.": [
+    "O‘qituvchi ruxsatini bering, faoliyatni tekshiring va ta’lim maydonini boshqaring. AI vositalari faqat o‘qituvchi va administratorlar uchun.",
+    "Назначайте преподавателей, проверяйте активность и управляйте учебным пространством. ИИ доступен только преподавателям и администраторам."
+  ],
+  "Open assessment monitoring ↗": [
+    "Test kuzatuvini ochish ↗",
+    "Открыть наблюдение за тестами ↗"
+  ],
+  "People & access": [
+    "Foydalanuvchilar va ruxsatlar",
+    "Пользователи и доступ"
+  ],
+  "AI activity": [
+    "AI faoliyati",
+    "Активность ИИ"
+  ],
+  "Settings": [
+    "Sozlamalar",
+    "Настройки"
+  ],
+  "People in workspace": [
+    "Maydondagi foydalanuvchilar",
+    "Пользователи пространства"
+  ],
+  "Assigned teachers": [
+    "Tayinlangan o‘qituvchilar",
+    "Назначенные преподаватели"
+  ],
+  "Assessments": [
+    "Testlar",
+    "Тесты"
+  ],
+  "Search people by name or ID": [
+    "Ism yoki ID bo‘yicha qidirish",
+    "Поиск по имени или ID"
+  ],
+  "Search people": [
+    "Foydalanuvchilarni qidirish",
+    "Поиск пользователей"
+  ],
+  "Administration sections": [
+    "Boshqaruv bo‘limlari",
+    "Разделы администрирования"
+  ],
+  "Workspace statistics unavailable.": [
+    "Maydon statistikasi mavjud emas.",
+    "Статистика пространства недоступна."
+  ],
+  "Review next question": [
+    "Keyingi savolni tekshirish",
+    "Проверить следующий вопрос"
+  ],
+  "Show all questions": [
+    "Barcha savollarni ko‘rsatish",
+    "Показать все вопросы"
+  ],
+  "Why are you ending this attempt? This reason will be shown to the student and saved.": [
+    "Urinishni nima sababdan yakunlayapsiz? Sabab talabaga ko‘rsatiladi va saqlanadi.",
+    "Почему вы завершаете попытку? Причина будет показана студенту и сохранена."
+  ],
+  "Enter a reason for ending the attempt.": [
+    "Urinishni yakunlash sababini kiriting.",
+    "Укажите причину завершения попытки."
+  ],
+  "Question timed out": [
+    "Savol vaqti tugadi",
+    "Время вопроса истекло"
+  ],
+  "Teacher ended attempt": [
+    "O‘qituvchi urinishni yakunladi",
+    "Преподаватель завершил попытку"
+  ],
+  "Tab or app switch · automatically submitted": [
+    "Boshqa yorliq yoki ilovaga o‘tildi · avtomatik topshirildi",
+    "Переход в другую вкладку или приложение · отправлено автоматически"
+  ],
+  "Demo review: check that the answer key is correct, the wording is unambiguous and the time limit is realistic. Live AI review is available after signing in with a real account.": [
+    "Namuna tekshiruv: javob kaliti to‘g‘riligini, matn aniqligini va vaqt yetarliligini tekshiring. Haqiqiy AI tekshiruvi uchun o‘z hisobingizga kiring.",
+    "Демонстрация: проверьте правильность ключа, однозначность формулировки и лимит времени. Для проверки с ИИ войдите в свой аккаунт."
+  ],
+  "Server signing secret is not configured.": [
+    "Serverning imzolash kaliti sozlanmagan.",
+    "Ключ подписи сервера не настроен."
+  ],
+  "Camera monitoring consent is required.": [
+    "Kamera nazoratiga rozilik kerak.",
+    "Необходимо согласие на наблюдение через камеру."
+  ],
+  "Teacher access required.": [
+    "O‘qituvchi ruxsati kerak.",
+    "Требуется доступ преподавателя."
+  ],
+  "This action requires direct teacher control.": [
+    "Bu amalni o‘qituvchi bevosita bajarishi kerak.",
+    "Это действие должен выполнить преподаватель вручную."
+  ],
+  "This control is not ready. Wait for the previous action to finish.": [
+    "Bu boshqaruv hali tayyor emas. Oldingi amal tugashini kuting.",
+    "Этот элемент ещё не готов. Дождитесь завершения предыдущего действия."
   ]
 };

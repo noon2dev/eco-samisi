@@ -91,180 +91,20 @@
     </div>
     <section id="camera-access-notice" class="exam-notice" aria-label="Assessment guidelines">
       <strong>A fair space for everyone.</strong><p>Work independently. Keep this tab open and avoid screenshots, copying or help from others. Camera access is required. Keep one face visible and face the screen.</p>
-      <p style="margin-top:8px">Camera frames stay on your device and are not recorded or uploaded. Position reminders are estimates, not evidence of misconduct, and do not affect your score.</p>
-      <p>Looking away pauses the questions. Face the screen to resume; your answers are kept.</p><div class="monitor-controls"><button type="button" id="camera-toggle">Allow camera and start</button></div>
+      <p style="margin-top:8px">During this test, low-resolution camera images are shared live with your teacher. Images are kept briefly in memory and are not recorded. Face-position estimates are reminders for teacher review, not proof of cheating.</p>
+      <p>Each question has its own timer. Looking away hides the question while the timer continues. Your first tab or app switch immediately submits the attempt and flags it for teacher review. No warning is given.</p><label class="monitor-consent"><input type="checkbox" id="monitoring-consent"> I understand the rules and agree to share my camera with the supervising teacher.</label><div class="monitor-controls"><button type="button" id="camera-toggle">Allow camera and start</button></div>
     </section>
     <div id="camera-help" class="camera-help hidden" role="status"><strong id="camera-help-title"></strong><p id="camera-help-text"></p><button type="button" id="copy-test-link">Copy test link</button><span id="camera-link-feedback" class="status"></span></div>
-    <div id="quiz-progress" class="quiz-summary hidden"><span id="question-position" aria-live="polite"></span><span id="quiz-count">0 answered</span><progress id="quiz-meter" value="0" max="1" aria-label="Questions answered"></progress></div>
+    <div id="quiz-progress" class="quiz-summary hidden"><span id="question-position" aria-live="polite"></span><span id="quiz-count">0 answered</span><time id="question-timer" class="question-timer" aria-label="Time remaining">—</time><progress id="quiz-meter" value="0" max="1" aria-label="Questions answered"></progress></div>
     <div id="camera-gate" class="camera-gate" role="status"><h2 id="camera-gate-title">Camera required</h2><p id="camera-gate-text">Allow camera access to unlock the questions. The test pauses if the camera stops.</p></div>
     <div id="error" class="error"></div>
     <div id="result" class="result hidden"></div>
     <form id="test-form" class="hidden"></form>
     <div id="actions" class="question-navigation hidden">
-      <button type="button" id="previous-question">Previous</button>
-      <button type="button" id="next-question">Next question</button>
-      <button type="button" id="submit-btn" class="hidden">Submit answers</button>
+      <span id="save-state" role="status">Answers save automatically</span><button type="button" id="next-question">Save and next</button>
     </div>
   </div>
   <script src="/face-monitor.js" type="module"></script>
-  <script>
-    const params = new URLSearchParams(location.search);
-    const id = params.get('room') || params.get('id');
-    let test = null;
-    let cameraActive = false;
-    let cameraGranted = false;
-    let cameraChecksReady = false;
-    let facingIssue = '';
-    let currentQuestion = 0;
-    let completed = false;
-    let loadingQuestions = false;
-    function syncCameraGate() {
-      const unlocked = cameraActive && !!test;
-      document.getElementById('camera-access-notice').classList.toggle('hidden', cameraGranted || completed);
-      document.getElementById('camera-dock').classList.toggle('hidden', completed);
-      document.getElementById('camera-gate-title').textContent = cameraGranted ? (cameraChecksReady ? (facingIssue ? 'Face the screen to continue' : 'Camera paused') : 'Preparing camera checks…') : 'Camera required';
-      document.getElementById('camera-gate-text').textContent = cameraGranted ? (cameraChecksReady ? (facingIssue ? 'Keep one face visible and look forward. Your answers are kept.' : 'Restore the camera to continue. Your answers are kept.') : 'Keep the camera on. Your questions will appear when checks are ready.') : 'Allow camera access to unlock the questions. The test pauses if the camera stops.';
-      document.getElementById('camera-gate').classList.toggle('hidden', unlocked || completed);
-      document.getElementById('test-form').classList.toggle('hidden', !unlocked && !completed);
-      document.getElementById('actions').classList.toggle('hidden', !unlocked && !completed);
-      document.getElementById('quiz-progress').classList.toggle('hidden', !unlocked && !completed);
-      document.getElementById('submit-btn').disabled = !unlocked || completed;
-    }
-    window.addEventListener('samisi:camera-state', async event => {
-      cameraActive=event.detail.active;
-      cameraGranted=event.detail.granted ?? cameraActive;
-      cameraChecksReady=event.detail.ready ?? cameraActive;
-      facingIssue=event.detail.reason || '';
-      syncCameraGate();
-      if(cameraActive && !test && !loadingQuestions && !completed) { loadingQuestions=true;try{await loadQuestions();}finally{loadingQuestions=false;} }
-      syncCameraGate();
-    });
-    function renderQuestion() {
-      if(!test)return;
-      const cards=document.getElementById('test-form').children;
-      for(let index=0;index<cards.length;index++)cards[index].classList.toggle('hidden',index!==currentQuestion);
-      const last=currentQuestion===test.questions.length-1;
-      document.getElementById('question-position').textContent='Question '+(currentQuestion+1)+' of '+test.questions.length;
-      document.getElementById('previous-question').disabled=currentQuestion===0;
-      document.getElementById('next-question').classList.toggle('hidden',last);
-      document.getElementById('submit-btn').classList.toggle('hidden',!last || completed);
-    }
-    function goToQuestion(index) {
-      if(!test || (!cameraActive && !completed) || index<0 || index>=test.questions.length)return;
-      currentQuestion=index;document.getElementById('error').textContent='';renderQuestion();
-      document.getElementById('quiz-progress').scrollIntoView({block:'start',behavior:'auto'});
-    }
-    document.getElementById('previous-question').addEventListener('click',()=>goToQuestion(currentQuestion-1));
-    document.getElementById('next-question').addEventListener('click',()=>{
-      if(!cameraActive && !completed)return;
-      if(!completed && !document.querySelector('input[name="q'+currentQuestion+'"]:checked')){document.getElementById('error').textContent='Choose an answer before continuing.';return;}
-      goToQuestion(currentQuestion+1);
-    });
-    function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-    async function loadQuestions() {
-      const err = document.getElementById('error');
-      if (!id) { document.getElementById('title').textContent = 'Test not found'; err.textContent = 'Missing test ID.'; return; }
-      try {
-        const res = await fetch('/api/tests/' + encodeURIComponent(id));
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to load test');
-        test = data.test;
-        document.getElementById('title').dataset.userContent='';
-        document.getElementById('desc').dataset.userContent='';
-        document.getElementById('title').textContent = test.title || 'Test';
-        document.getElementById('desc').textContent = test.description || '';
-        const form = document.getElementById('test-form');
-        form.innerHTML = '';
-        (test.questions || []).forEach((q, qi) => {
-          const card = document.createElement('div'); card.className = 'card'; card.setAttribute('role','group'); card.setAttribute('aria-label','Question '+(qi+1)); card.id = 'q-'+qi;
-          const t = document.createElement('p'); t.className = 'q-title'; t.textContent = (qi+1) + '. ' + q.text;
-          card.appendChild(t);
-          (q.options || []).forEach((opt, oi) => {
-            const label = document.createElement('label'); label.className = 'opt'; label.id = `q-${qi}-opt-${oi}`;
-            label.innerHTML = `<input type="radio" name="q${qi}" value="${oi}"><span>${esc(opt)}</span>`;
-            card.appendChild(label);
-          });
-          form.appendChild(card);
-        });
-        renderQuestion();syncCameraGate();
-        document.getElementById('quiz-meter').max = test.questions.length;
-        document.getElementById('quiz-count').textContent = '0 of ' + test.questions.length + ' answered';
-        fetch('/api/me').then(r => r.json()).then(d => {
-          const u = d?.user;
-          const label = u ? `Eco SamISI · ${u.fullName || [u.firstName,u.lastName].filter(Boolean).join(' ') || 'Student'}` : 'Eco SamISI';
-          const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='340' height='220'><text x='20' y='110' fill='%23141413' font-size='18' font-family='Arial' transform='rotate(-28 170 110)'>${esc(label)}</text></svg>`;
-          document.getElementById('watermark').style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-        }).catch(() => {});
-      } catch (e) {
-        document.getElementById('title').textContent = 'Could not load test';
-        err.textContent = e.message;
-      }
-    }
-    document.getElementById('test-form').addEventListener('change', () => { const count = document.querySelectorAll('#test-form input:checked').length; document.getElementById('quiz-count').textContent = count + ' of ' + test.questions.length + ' answered'; document.getElementById('quiz-meter').value = count; });
-    document.getElementById('submit-btn').addEventListener('click', async () => {
-      const err = document.getElementById('error'); err.textContent = '';
-      if(!cameraActive || !test || completed){syncCameraGate();return;}
-      const answers = (test.questions||[]).map((_, qi) => {
-        const checked = document.querySelector(`input[name="q${qi}"]:checked`);
-        return checked ? Number(checked.value) : null;
-      });
-      if (answers.some(a => a === null)) { goToQuestion(answers.findIndex(a=>a===null)); err.textContent = 'Please answer all questions.'; return; }
-      try {
-        const res = await fetch('/api/tests/' + encodeURIComponent(id) + '/submit', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ answers }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to submit');
-        completed=true;
-        window.ExamMonitor?.stop('Assessment completed');
-        document.getElementById('camera-toggle').disabled = true;
-        const result = document.getElementById('result');
-        result.classList.remove('hidden');
-        result.innerHTML = `<p class="eyebrow">Result</p><p class="score">${data.score} / ${data.total}</p><p class="muted">${data.score === data.total ? 'Perfect score.' : 'Review the correct answers below.'}</p>`;
-        (data.results||[]).forEach(r => {
-          const card = document.getElementById('q-'+r.index);
-          if (!card) return;
-          card.querySelectorAll('.opt').forEach((el, oi) => {
-            el.querySelector('input').disabled = true;
-            if (oi === r.correctIndex) el.classList.add('correct');
-            if (oi === r.selected && !r.isCorrect) el.classList.add('wrong');
-          });
-        });
-        renderQuestion();syncCameraGate();
-        result.scrollIntoView({behavior:'smooth'});
-      } catch (e) { err.textContent = e.message; }
-    });
-    function setupProtection() {
-      const shield = document.getElementById('shield-overlay');
-      const showShield = () => shield.classList.add('visible');
-      const hideShield = () => { if (document.visibilityState === 'visible') shield.classList.remove('visible'); };
-
-      document.addEventListener('contextmenu', (e) => e.preventDefault());
-      document.addEventListener('copy', (e) => e.preventDefault());
-      document.addEventListener('cut', (e) => e.preventDefault());
-      document.addEventListener('dragstart', (e) => e.preventDefault());
-      document.addEventListener('keydown', (e) => {
-        const key = e.key.toLowerCase();
-        const ctrl = e.ctrlKey || e.metaKey;
-        if (key === 'printscreen') { e.preventDefault(); showShield(); setTimeout(hideShield, 1500); }
-        if (ctrl && ['s','p','u','c','a'].includes(key)) e.preventDefault();
-      });
-      document.addEventListener('keyup', (e) => {
-        if (e.key.toLowerCase() === 'printscreen') { showShield(); setTimeout(hideShield, 1500); }
-      });
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState !== 'visible') showShield();
-        else hideShield();
-      });
-      window.addEventListener('blur', () => { if(cameraActive && !window.ExamMonitor?.isRequesting())showShield(); });
-      window.addEventListener('focus', hideShield);
-      window.addEventListener('pagehide', () => showShield());
-      window.addEventListener('pageshow', hideShield);
-    }
-
-    setupProtection();
-    syncCameraGate();
-    // Fetch public metadata only; question content is requested after camera setup.
-    if (!id) { document.getElementById('title').textContent='Test not found'; }
-    else fetch('/api/tests/'+encodeURIComponent(id)+'/info').then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||'Failed to load test');document.getElementById('title').dataset.userContent='';document.getElementById('desc').dataset.userContent='';document.getElementById('title').textContent=data.test.title;document.getElementById('desc').textContent=data.test.description||'';}).catch(error=>{document.getElementById('title').textContent='Could not load test';document.getElementById('error').textContent=error.message;document.getElementById('camera-toggle').disabled=true;});
-  </script>
+  <script src="/assessment.js" defer></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { mutation, query } from "./_generated/server";
+import { mutation, query } from "./serverGuard.js";
 import { v } from "convex/values";
 
 function normalizeId(id) {
@@ -7,7 +7,7 @@ function normalizeId(id) {
   return value;
 }
 
-export const isTeacher = query({
+export const isTeacher = query("teachers:isTeacher", {
   args: { telegramId: v.string() },
   handler: async (ctx, args) => {
     const teacher = await ctx.db
@@ -18,7 +18,7 @@ export const isTeacher = query({
   },
 });
 
-export const list = query({
+export const list = query("teachers:list", {
   args: {},
   handler: async (ctx) => {
     const teachers = await ctx.db.query("teachers").collect();
@@ -26,7 +26,7 @@ export const list = query({
   },
 });
 
-export const add = mutation({
+export const add = mutation("teachers:add", {
   args: { telegramId: v.string() },
   handler: async (ctx, args) => {
     const telegramId = normalizeId(args.telegramId);
@@ -40,7 +40,7 @@ export const add = mutation({
   },
 });
 
-export const remove = mutation({
+export const remove = mutation("teachers:remove", {
   args: { telegramId: v.string() },
   handler: async (ctx, args) => {
     const telegramId = normalizeId(args.telegramId);

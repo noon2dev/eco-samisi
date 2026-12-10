@@ -23,7 +23,7 @@
   const face = '<span class="assistant-face" aria-hidden="true"><i class="assistant-eye"></i><i class="assistant-eye"></i></span>';
   window.SamisiFace = face;
   if (screen !== 'test' && screen !== 'ai') {
-    const assistant = document.createElement('a'); assistant.href='/ai.html'; assistant.className='assistant-launcher'; assistant.innerHTML=face+'<span>Ask SamISI</span>'; document.body.append(assistant);
+    const assistant = document.createElement('a'); assistant.href='/ai.html'; assistant.className='assistant-launcher hidden'; assistant.setAttribute('data-teacher-only',''); assistant.innerHTML=face+'<span>Ask SamISI</span>'; document.body.append(assistant);
   }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reduced && matchMedia('(pointer:fine)').matches) {
@@ -40,7 +40,9 @@
   function renderNavigation(user) {
     if (!user) return;
     navigation.replaceChildren();
-    const links=[['home','/','Overview'],['ai','/ai.html','AI Studio']];
+    const links=[['home','/','Overview']];
+    if(user.isTeacher||user.isAdmin) links.push(['ai','/ai.html','AI Studio']);
+    if(screen==='ai'&&!(user.isTeacher||user.isAdmin)){location.replace('/');return;}
     if(user.isTeacher||user.isAdmin) links.splice(1,0,['teacher','/teacher.html','Tests']);
     if(user.isAdmin) links.push(['admin','/admin.html','Administration']);
     links.forEach(([key,url,label])=>{const a=document.createElement('a');a.href=url;a.textContent=label;if(screen===key)a.setAttribute('aria-current','page');navigation.append(a);});

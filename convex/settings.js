@@ -1,7 +1,7 @@
-import { mutation, query } from "./_generated/server";
+import { mutation, query } from "./serverGuard.js";
 import { v } from "convex/values";
 
-export const get = query({
+export const get = query("settings:get", {
   args: { key: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -11,7 +11,7 @@ export const get = query({
   },
 });
 
-export const set = mutation({
+export const set = mutation("settings:set", {
   args: { key: v.string(), value: v.string() },
   handler: async (ctx, args) => {
     const existing = await ctx.db

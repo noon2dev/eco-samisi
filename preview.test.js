@@ -37,8 +37,13 @@ test("preview sessions isolate edits and never fall through to live APIs", () =>
   assert.equal(call("/api/unhandled").next, false);
   assert.equal(call("/api/teacher/tests/preview-test", { method: "PUT", body: { title: "Edited", description: "Preview only", questions: [{ text: "Question", options: ["A", "B"], correctIndex: 1 }] } }).res.body.test.title, "Edited");
   assert.equal(request(middleware, "/api/teacher/tests", { session: otherSession }).res.body.tests[0].title, "Introduction to econometrics");
-  assert.equal(call("/api/tests/DEMO01").res.body.test.questions[0].correctIndex, undefined);
-  assert.equal(call("/api/tests/DEMO01/submit", { method: "POST", body: { answers: [1] } }).res.body.score, 1);
+  assert.equal(call('/api/tests/DEMO01').res.statusCode,403);
+  assert.equal(call('/api/tests/DEMO01/attempt',{method:'POST',body:{}}).res.statusCode,400);
+  const attempt=call('/api/tests/DEMO01/attempt',{method:'POST',body:{monitoringConsent:true}}).res.body.attempt;
+  assert.equal(attempt.question.correctIndex,undefined);
+  const ended=call('/api/attempts/'+attempt.id+'/action',{method:'POST',body:{kind:'focus_loss',index:0,answer:1}}).res.body.attempt;
+  assert.equal(ended.score,1);assert.equal(ended.cheatingFlagged,true);
+  assert.equal(call('/api/teacher/tests/preview-test/monitor').res.body.participants[0].status,'auto_submitted');
   assert.match(call("/api/ai/chat", { method: "POST", body: { message: "Hello" } }).res.body, /sample response/);
   assert.equal(call("/api/me", { host: "example.com" }).res.statusCode, 401);
   call("/api/logout", { method: "POST" });

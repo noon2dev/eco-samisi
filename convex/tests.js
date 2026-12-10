@@ -1,10 +1,14 @@
-import { mutation, query } from "./_generated/server";
+import { mutation, query } from "./serverGuard.js";
 import { v } from "convex/values";
+import { normalizeQuestion } from "../assessment-model.js";
 
 const questionValidator = v.object({
   text: v.string(),
   options: v.array(v.string()),
   correctIndex: v.number(),
+  type:v.optional(v.union(v.literal("choice"),v.literal("text"))),
+  acceptedAnswers:v.optional(v.array(v.string())),
+  timeLimitSeconds:v.optional(v.number()),
 });
 
 function makeRoomId() {
@@ -26,25 +30,9 @@ async function generateUniqueRoomId(ctx) {
   throw new Error("Failed to generate room ID");
 }
 
-function normalizeQuestions(questions) {
-  if (!Array.isArray(questions) || questions.length === 0) {
-    throw new Error("At least one question is required");
-  }
-  return questions.map((q, i) => {
-    const text = String(q.text || "").trim();
-    if (!text) throw new Error(`Question ${i + 1} text is required`);
-    const options = (Array.isArray(q.options) ? q.options : []).map((o) => String(o || "").trim());
-    if (options.length < 2) throw new Error(`Question ${i + 1} must have at least 2 options`);
-    if (options.some((o) => !o)) throw new Error(`Question ${i + 1} has an empty option`);
-    const correctIndex = Number(q.correctIndex);
-    if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= options.length) {
-      throw new Error(`Question ${i + 1} has an invalid correct answer`);
-    }
-    return { text, options, correctIndex };
-  });
-}
+function normalizeQuestions(questions){if(!Array.isArray(questions)||!questions.length)throw new Error('At least one question is required');return questions.map(normalizeQuestion);}
 
-export const listByTeacher = query({
+export const listByTeacher = query("tests:listByTeacher", {
   args: { teacherTelegramId: v.string() },
   handler: async (ctx, args) => {
     const tests = await ctx.db
@@ -55,7 +43,7 @@ export const listByTeacher = query({
   },
 });
 
-export const listAll = query({
+export const listAll = query("tests:listAll", {
   args: {},
   handler: async (ctx) => {
     const tests = await ctx.db.query("tests").collect();
@@ -63,7 +51,7 @@ export const listAll = query({
   },
 });
 
-export const create = mutation({
+export const create = mutation("tests:create", {
   args: {
     teacherTelegramId: v.string(),
     title: v.string(),
@@ -89,7 +77,7 @@ export const create = mutation({
   },
 });
 
-export const update = mutation({
+export const update = mutation("tests:update", {
   args: {
     id: v.id("tests"),
     title: v.string(),
@@ -112,7 +100,7 @@ export const update = mutation({
   },
 });
 
-export const remove = mutation({
+export const remove = mutation("tests:remove", {
   args: { id: v.id("tests") },
   handler: async (ctx, args) => {
     const existing = await ctx.db.get(args.id);
@@ -122,14 +110,14 @@ export const remove = mutation({
   },
 });
 
-export const get = query({
+export const get = query("tests:get", {
   args: { id: v.id("tests") },
   handler: async (ctx, args) => {
     return await ctx.db.get(args.id);
   },
 });
 
-export const getByRoomId = query({
+export const getByRoomId = query("tests:getByRoomId", {
   args: { roomId: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db

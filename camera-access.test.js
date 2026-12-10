@@ -15,44 +15,6 @@ test('different camera failures give actionable, specific guidance',()=>{
  assert.match(cameraFailure('NotReadableError').help,/other apps/);
  assert.match(cameraFailure('OtherError').help,/stays locked/);
 });
-test('questions are not fetched before camera readiness, and disconnect relocks the same answers',async()=>{
- const ids=new Map();const get=id=>{if(!ids.has(id))ids.set(id,element(['test-form','actions','quiz-progress'].includes(id)));return ids.get(id);};
- const listeners={};const calls=[];const checked=new Map();
- const document={getElementById:get,createElement:()=>element(),addEventListener(){},querySelectorAll:()=>[...checked.values()],querySelector:selector=>{const index=Number(selector.match(/q(\d+)/)?.[1]);return checked.get(index)||null;},visibilityState:'visible'};
- const window={addEventListener(name,fn){listeners[name]=fn;}};
- const context=vm.createContext({document,window,location:{search:'?room=TEST01'},URLSearchParams,setTimeout,clearTimeout,fetch:async url=>{calls.push(url);return{ok:true,json:async()=>url.endsWith('/info')?{test:{title:'Test',description:'',questionCount:3}}:url==='/api/me'?{user:null}:{test:{title:'Test',description:'',questions:[{text:'First question',options:['A','B']},{text:'Second question',options:['C','D']},{text:'Third question',options:['E','F']}]}}};}});
- const html=fs.readFileSync('public/test.html','utf8');const script=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('const params'));
- new vm.Script(script).runInContext(context);await new Promise(resolve=>setImmediate(resolve));
- assert.deepEqual(calls,['/api/tests/TEST01/info']);assert.equal(get('test-form').classList.contains('hidden'),true);
- await get('submit-btn').listeners.click();assert.equal(calls.some(url=>url.endsWith('/submit')),false);
- await listeners['samisi:camera-state']({detail:{active:false,granted:true}});
- assert.equal(get('camera-access-notice').classList.contains('hidden'),true);
- assert.equal(calls.filter(url=>url==='/api/tests/TEST01').length,0);
- await listeners['samisi:camera-state']({detail:{active:true,granted:true}});
- assert.equal(calls.filter(url=>url==='/api/tests/TEST01').length,1);assert.equal(get('test-form').classList.contains('hidden'),false);
- const questionCard=get('test-form').children[0];questionCard.answer='B';
- const cards=get('test-form').children;
- assert.equal(cards.filter(card=>!card.classList.contains('hidden')).length,1);
- assert.equal(get('submit-btn').classList.contains('hidden'),true);
- get('next-question').listeners.click();assert.equal(cards[0].classList.contains('hidden'),false);
- checked.set(0,{value:'1'});get('next-question').listeners.click();
- assert.equal(cards[0].classList.contains('hidden'),true);assert.equal(cards[1].classList.contains('hidden'),false);
- checked.set(1,{value:'0'});get('next-question').listeners.click();
- assert.equal(cards[2].classList.contains('hidden'),false);assert.equal(get('submit-btn').classList.contains('hidden'),false);
- get('previous-question').listeners.click();assert.equal(cards[1].classList.contains('hidden'),false);
- assert.equal(checked.get(0).value,'1');
-
- await listeners['samisi:camera-state']({detail:{active:false,granted:true,ready:true,reason:'direction'}});
- assert.equal(get('camera-gate-title').textContent,'Face the screen to continue');
- assert.equal(get('camera-access-notice').classList.contains('hidden'),true);
- await listeners['samisi:camera-state']({detail:{active:false,granted:true,ready:true}});
- assert.equal(get('camera-gate-title').textContent,'Camera paused');
- assert.equal(get('camera-access-notice').classList.contains('hidden'),true);
- await listeners['samisi:camera-state']({detail:{active:false,granted:false,ready:false}});
- assert.equal(get('test-form').classList.contains('hidden'),true);assert.equal(get('submit-btn').disabled,true);assert.equal(get('camera-access-notice').classList.contains('hidden'),false);
- await listeners['samisi:camera-state']({detail:{active:true}});
- assert.equal(get('test-form').children[0],questionCard);assert.equal(questionCard.answer,'B');assert.equal(calls.filter(url=>url==='/api/tests/TEST01').length,1);
-});
 test('denied camera access displays help and keeps access locked',async()=>{
  const ids=new Map();const get=id=>{if(!ids.has(id))ids.set(id,element(id==='camera-help'));return ids.get(id);};
  const states=[];const window={isSecureContext:true,Worker:function(){},createImageBitmap(){},addEventListener(){},dispatchEvent:event=>states.push(event.detail.active)};

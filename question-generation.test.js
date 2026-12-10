@@ -24,3 +24,10 @@ test('head pose handles neutral, horizontal, vertical, and invalid transforms', 
   assert.equal(estimateHeadPose(null).yaw,null);
   assert.equal(estimateHeadPose([NaN]).pitch,null);
 });
+
+test('structured drafts support written answers and bounded question timers',()=>{
+ const result=parseQuestionSet(JSON.stringify({title:'Written econometrics',questions:[{text:'What does OLS stand for?',type:'text',options:[],correctIndex:-1,acceptedAnswers:['Ordinary least squares'],timeLimitSeconds:90}]}),1);
+ assert.equal(result.questions[0].type,'text');assert.equal(result.questions[0].timeLimitSeconds,90);assert.deepEqual(result.questions[0].acceptedAnswers,['Ordinary least squares']);
+ assert.throws(()=>parseQuestionSet(JSON.stringify({title:'Bad timer',questions:[{text:'Question',type:'text',acceptedAnswers:['Answer'],timeLimitSeconds:1}]}),1));
+ assert.equal(normalizeQuestionRequest({topic:'Econometrics',format:'mixed'}).format,'mixed');
+});

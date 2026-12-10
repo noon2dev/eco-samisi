@@ -1,7 +1,7 @@
-import { mutation, query } from "./_generated/server";
+import { mutation, query } from "./serverGuard.js";
 import { v } from "convex/values";
 
-export const isAdmin = query({
+export const isAdmin = query("admins:isAdmin", {
   args: { telegramId: v.string() },
   handler: async (ctx, args) => {
     const admin = await ctx.db
@@ -12,7 +12,7 @@ export const isAdmin = query({
   },
 });
 
-export const list = query({
+export const list = query("admins:list", {
   args: {},
   handler: async (ctx) => {
     const admins = await ctx.db.query("admins").collect();
@@ -20,7 +20,7 @@ export const list = query({
   },
 });
 
-export const ensureSeeded = mutation({
+export const ensureSeeded = mutation("admins:ensureSeeded", {
   args: { telegramIds: v.array(v.string()) },
   handler: async (ctx, args) => {
     for (const telegramId of args.telegramIds) {
@@ -37,7 +37,7 @@ export const ensureSeeded = mutation({
   },
 });
 
-export const add = mutation({
+export const add = mutation("admins:add", {
   args: { telegramId: v.string() },
   handler: async (ctx, args) => {
     const telegramId = String(args.telegramId).trim();
@@ -54,7 +54,7 @@ export const add = mutation({
   },
 });
 
-export const remove = mutation({
+export const remove = mutation("admins:remove", {
   args: { telegramId: v.string() },
   handler: async (ctx, args) => {
     const telegramId = String(args.telegramId).trim();

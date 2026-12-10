@@ -91,7 +91,7 @@
 
     <section class="hero">
       <p class="eyebrow">Assessment workspace</p>
-      <h1>Good questions. Better learning.</h1>
+      <h1>Your classroom, in one place.</h1>
       <p class="lead" id="status">Checking access...</p>
       <p id="access-message" class="error hidden"></p>
     </section>
@@ -99,7 +99,7 @@
     <section id="teacher-content" class="hidden grid">
       <div class="card">
         <div class="row" style="justify-content:space-between; margin-bottom:16px;">
-          <div><h2 style="margin-bottom:4px;">Your tests</h2><p class="muted" style="margin:0;">Create tests with questions and answer options.</p></div>
+          <div><h2 style="margin-bottom:4px;">Your tests</h2><p class="muted" style="margin:0;">Build timed assessments, share a room and supervise every attempt.</p></div>
           <button class="primary" id="new-test-btn" type="button">New test</button>
         </div>
         <div id="test-stats" class="stats-strip" style="padding:0 0 20px"></div><div id="tests-list" class="test-list"></div>
@@ -181,7 +181,9 @@
           catch(e){ alert(e.message); }
         });
         const preview = document.createElement('a'); preview.className='btn small-btn'; preview.textContent='Open test ↗'; preview.href='/test.html?room='+encodeURIComponent(test.roomId||test._id);
-        row.append(roomBox, preview, edit, del);
+        const monitor=document.createElement('button');monitor.type='button';monitor.className='primary small-btn';monitor.textContent='Live monitor';monitor.onclick=()=>window.openTestMonitor(test);
+        const duration=document.createElement('span');duration.className='muted';duration.textContent=Math.ceil((test.questions||[]).reduce((n,q)=>n+(q.timeLimitSeconds||60),0)/60)+' min total';
+        row.append(roomBox, duration, monitor, preview, edit, del);
         item.append(title, meta, desc, row);
         list.appendChild(item);
       });
@@ -195,7 +197,10 @@
       head.innerHTML = `<strong style="color:var(--on-dark);">Question ${idx+1}</strong>`;
       const removeQ = document.createElement('button'); removeQ.type='button'; removeQ.className='small-btn danger'; removeQ.textContent='Remove question';
       removeQ.addEventListener('click', () => { wrap.remove(); renumberQuestions(); });
-      head.appendChild(removeQ);
+      const check=document.createElement('button');check.type='button';check.className='small-btn';check.textContent='Ask AI to check';
+      const review=document.createElement('p');review.className='question-review';review.dataset.userContent='';review.setAttribute('role','status');
+      check.onclick=async()=>{check.disabled=true;review.textContent=window.I18n.t('Checking accuracy and timing…');try{const rows=[...wrap.querySelectorAll('.opt-row')];const question={text:wrap.querySelector('.q-text').value,type:wrap.querySelector('.q-type').value,timeLimitSeconds:Number(wrap.querySelector('.q-time').value),options:rows.map(r=>r.querySelector('.opt-text').value),correctIndex:rows.findIndex(r=>r.querySelector('.opt-correct').checked),acceptedAnswers:wrap.querySelector('.q-accepted').value.split('\n')};const data=await api('/api/ai/review-question',{method:'POST',body:JSON.stringify({question,language:{uz:'Uzbek',ru:'Russian',en:'English'}[window.I18n.language]})});review.textContent=data.review;}catch(e){review.textContent=e.message;}finally{check.disabled=false;}};
+      head.append(check,removeQ);
       const textField = document.createElement('div'); textField.className='field';
       textField.innerHTML = `<label>Question text</label><input type="text" class="q-text" placeholder="Enter question" value="${escapeHtml(q.text||'')}">`;
 
@@ -250,7 +255,13 @@
       });
 
       syncAddOptVisibility();
-      wrap.append(head, textField, presetField, optsWrap, addOpt);
+      const settings=document.createElement('div');settings.className='question-settings';
+      settings.innerHTML='<label>Answer format<select class="q-type"><option value="choice">Multiple choice</option><option value="text">Written answer</option></select></label><label>Time limit (seconds)<input class="q-time" type="number" min="10" max="3600" step="1" value="'+(q.timeLimitSeconds||60)+'"></label>';
+      settings.querySelector('.q-type').value=q.type||'choice';
+      const accepted=document.createElement('div');accepted.className='field';accepted.innerHTML='<label>Accepted answers · one per line</label><textarea class="q-accepted" placeholder="Enter the correct answer"></textarea><p class="muted">Exact matching ignores capital letters and extra spaces. Add alternative spellings or equivalent numbers as separate answers.</p>';
+      accepted.querySelector('textarea').value=(q.acceptedAnswers||[]).join('\n');
+      const syncType=()=>{const written=settings.querySelector('.q-type').value==='text';presetField.hidden=written;optsWrap.hidden=written;addOpt.hidden=written;accepted.hidden=!written;};settings.querySelector('.q-type').addEventListener('change',syncType);syncType();
+      wrap.append(head, textField, settings, accepted, presetField, optsWrap, addOpt, review);
       return wrap;
     }
 
@@ -316,6 +327,10 @@
       if (blocks.length === 0) throw new Error('Add at least one question.');
       const questions = blocks.map((block, i) => {
         const text = block.querySelector('.q-text').value.trim();
+        const type=block.querySelector('.q-type').value;
+        const timeLimitSeconds=Number(block.querySelector('.q-time').value);
+        if(!Number.isInteger(timeLimitSeconds)||timeLimitSeconds<10||timeLimitSeconds>3600)throw new Error('Question time must be 10–3600 seconds.');
+        if(type==='text'){const acceptedAnswers=block.querySelector('.q-accepted').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!text||!acceptedAnswers.length)throw new Error('Enter question text and at least one accepted answer.');return{text,type,timeLimitSeconds,acceptedAnswers,options:[],correctIndex:-1};}
         const optRows = [...block.querySelectorAll('.opt-row')];
         const options = optRows.map(r => r.querySelector('.opt-text').value.trim());
         const correctIndex = optRows.findIndex(r => r.querySelector('.opt-correct').checked);
@@ -323,7 +338,7 @@
         if (options.length < 2) throw new Error(`Question ${i+1}: at least 2 options required.`);
         if (options.some(o => !o)) throw new Error(`Question ${i+1}: all options must have text.`);
         if (correctIndex < 0) throw new Error(`Question ${i+1}: select a correct answer.`);
-        return { text, options, correctIndex };
+        return { text, type, timeLimitSeconds, options, correctIndex };
       });
       return { title, description, questions };
     }
@@ -390,5 +405,6 @@
 
     init();
   </script>
+  <script src="/teacher-monitor.js"></script>
 </body>
 </html>

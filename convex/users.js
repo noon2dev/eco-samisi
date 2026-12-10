@@ -1,8 +1,8 @@
-import { mutation, query } from "./_generated/server";
+import { mutation, query } from "./serverGuard.js";
 import { v } from "convex/values";
 import { verifyProfileWrite } from "./profileSecurity.js";
 
-export const upsertFromTelegram = mutation({
+export const upsertFromTelegram = mutation("users:upsertFromTelegram", {
   args: {
     telegramId: v.string(),
     firstName: v.optional(v.string()),
@@ -37,7 +37,7 @@ export const upsertFromTelegram = mutation({
   },
 });
 
-export const list = query({
+export const list = query("users:list", {
   args: {},
   handler: async (ctx) => {
     const users = await ctx.db.query("users").collect();
@@ -45,7 +45,7 @@ export const list = query({
   },
 });
 
-export const getByTelegramId = query({
+export const getByTelegramId = query("users:getByTelegramId", {
   args: { telegramId: v.string() },
   handler: async (ctx, args) => {
     return await ctx.db
@@ -56,7 +56,7 @@ export const getByTelegramId = query({
 });
 
 // Called by the authenticated Express profile endpoint.
-export const updateFullName = mutation({
+export const updateFullName = mutation("users:updateFullName", {
   args: { telegramId: v.string(), fullName: v.string(), expiresAt: v.number(), signature: v.string() },
   handler: async (ctx, args) => {
     const secret = process.env.PROFILE_WRITE_SECRET || "";

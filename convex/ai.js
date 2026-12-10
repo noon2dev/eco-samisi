@@ -1,9 +1,9 @@
-import { mutation, query } from "./_generated/server";
+import { mutation, query } from "./serverGuard.js";
 import { v } from "convex/values";
 
 const DEFAULT_SESSION_MS = 1000 * 60 * 60 * 6;
 
-export const getActiveSession = query({
+export const getActiveSession = query("ai:getActiveSession", {
   args: { telegramId: v.string() },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -18,7 +18,7 @@ export const getActiveSession = query({
   },
 });
 
-export const createSession = mutation({
+export const createSession = mutation("ai:createSession", {
   args: { telegramId: v.string(), durationMs: v.optional(v.number()) },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -42,7 +42,7 @@ export const createSession = mutation({
   },
 });
 
-export const touchSession = mutation({
+export const touchSession = mutation("ai:touchSession", {
   args: { sessionId: v.id("aiSessions") },
   handler: async (ctx, args) => {
     const session = await ctx.db.get(args.sessionId);
@@ -57,7 +57,7 @@ export const touchSession = mutation({
   },
 });
 
-export const resetSession = mutation({
+export const resetSession = mutation("ai:resetSession", {
   args: { telegramId: v.string(), durationMs: v.optional(v.number()) },
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -81,7 +81,7 @@ export const resetSession = mutation({
   },
 });
 
-export const setSessionDocument = mutation({
+export const setSessionDocument = mutation("ai:setSessionDocument", {
   args: {
     sessionId: v.id("aiSessions"),
     documentName: v.optional(v.string()),
@@ -97,7 +97,7 @@ export const setSessionDocument = mutation({
   },
 });
 
-export const listMessages = query({
+export const listMessages = query("ai:listMessages", {
   args: { sessionId: v.id("aiSessions") },
   handler: async (ctx, args) => {
     const msgs = await ctx.db
@@ -108,7 +108,7 @@ export const listMessages = query({
   },
 });
 
-export const appendMessage = mutation({
+export const appendMessage = mutation("ai:appendMessage", {
   args: {
     sessionId: v.id("aiSessions"),
     telegramId: v.string(),
@@ -133,7 +133,7 @@ export const appendMessage = mutation({
   },
 });
 
-export const logUsage = mutation({
+export const logUsage = mutation("ai:logUsage", {
   args: {
     telegramId: v.string(),
     provider: v.string(),
@@ -158,7 +158,7 @@ export const logUsage = mutation({
   },
 });
 
-export const listUsage = query({
+export const listUsage = query("ai:listUsage", {
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
     const limit = Math.max(1, Math.min(200, Number(args.limit || 50)));
@@ -167,7 +167,7 @@ export const listUsage = query({
   },
 });
 
-export const usageByTelegramId = query({
+export const usageByTelegramId = query("ai:usageByTelegramId", {
   args: { telegramId: v.string(), since: v.number() },
   handler: async (ctx, args) => {
     const rows = await ctx.db
@@ -178,7 +178,7 @@ export const usageByTelegramId = query({
   },
 });
 
-export const createRun = mutation({
+export const createRun = mutation("ai:createRun", {
   args: {
     telegramId: v.string(),
     sessionId: v.optional(v.id("aiSessions")),
@@ -198,7 +198,7 @@ export const createRun = mutation({
   },
 });
 
-export const updateRun = mutation({
+export const updateRun = mutation("ai:updateRun", {
   args: {
     id: v.id("aiRuns"),
     status: v.string(),
@@ -216,7 +216,7 @@ export const updateRun = mutation({
   },
 });
 
-export const listRuns = query({
+export const listRuns = query("ai:listRuns", {
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
     const limit = Math.max(1, Math.min(200, Number(args.limit || 50)));
