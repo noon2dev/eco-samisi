@@ -6,7 +6,7 @@ const questionValidator = v.object({
   text: v.string(),
   options: v.array(v.string()),
   correctIndex: v.number(),
-  type:v.optional(v.union(v.literal("choice"),v.literal("text"))),
+  type:v.optional(v.union(v.literal("choice"),v.literal("text"),v.literal("open"))),modelAnswer:v.optional(v.string()),rubric:v.optional(v.string()),
   acceptedAnswers:v.optional(v.array(v.string())),
   timeLimitSeconds:v.optional(v.number()),
 });

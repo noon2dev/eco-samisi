@@ -6,7 +6,7 @@
   <title>AI Assistant - Eco SamISI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
   <style>
@@ -60,6 +60,7 @@
   <link rel="apple-touch-icon" href="/assets/samisi-logo.webp">
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/chat-layout.css">
+  <link rel="stylesheet" href="/theme.css">
   <script src="/translations.js"></script>
   <script src="/i18n.js"></script>
   <script src="/app-shell.js" defer></script>
@@ -258,8 +259,9 @@
         if(outcome?.status==='navigated'){msg.content='Continuing in the teacher workspace…';setStatus(msg.content);return;}
         if(outcome?.status!=='completed')throw Error('The task did not finish. Please retry.');
         msg._savedTest=outcome.results.filter(result=>result.kind==='test').at(-1)||null;msg._taskState='completed';
-        msg.content=msg._savedTest?'Your test is saved and ready to open.':outcome.results.some(result=>result.kind==='draft')?'Questions are ready for review.':'Actions completed.';setStatus(msg.content);
-      }catch(e){msg._taskState='failed';msg._taskError=e.name==='AbortError'?'Stopped.':e.message;msg.content='Task not completed';setStatus(msg._taskError,true);}
+        const reports=outcome.results.filter(result=>result.kind==='done').map(result=>'- '+result.message);
+        msg.content=reports.length?reports.join('\n'):msg._savedTest?'Your test is saved and ready to open.':outcome.results.some(result=>result.kind==='draft')?'Questions are ready for review.':'Actions completed.';setStatus(reports.length?'Actions completed.':msg.content);
+      }catch(e){msg._taskState='failed';msg._taskError=e.name==='AbortError'?(e.message==='Cancelled'?'Cancelled. Nothing else was changed.':'Stopped.'):e.message;msg.content='Task not completed';setStatus(msg._taskError,true);}
       finally{if(!abortController){document.getElementById('send-btn').disabled=false;document.getElementById('stop-btn').disabled=true;}renderMessages();}
     }
     window.addEventListener('samisi:agent-state',event=>setStatus('Step '+event.detail.step+' of '+event.detail.total));

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
 import {createFacingGate} from './public/facing-gate.js';
+import {createSignalTracker} from './public/proctor-signals.js';
 import {projectFacePoint} from './public/face-overlay.js';
 import {cameraFailure} from './public/camera-errors.js';
 function element(hidden=false){
@@ -19,7 +20,7 @@ test('denied camera access displays help and keeps access locked',async()=>{
  const ids=new Map();const get=id=>{if(!ids.has(id))ids.set(id,element(id==='camera-help'));return ids.get(id);};
  const states=[];const window={isSecureContext:true,Worker:function(){},createImageBitmap(){},addEventListener(){},dispatchEvent:event=>states.push(event.detail.active)};
  const document={getElementById:get,addEventListener(){}};
- const context=vm.createContext({document,window,navigator:{mediaDevices:{getUserMedia:async()=>{const error=new Error();error.name='NotAllowedError';throw error;}}},cameraFailure,createFacingGate,CustomEvent:class{constructor(type,init){this.type=type;this.detail=init.detail;}},setTimeout:()=>1,clearTimeout(){}});
+ const context=vm.createContext({document,window,navigator:{mediaDevices:{getUserMedia:async()=>{const error=new Error();error.name='NotAllowedError';throw error;}}},cameraFailure,createFacingGate,createSignalTracker,performance,CustomEvent:class{constructor(type,init){this.type=type;this.detail=init.detail;}},setTimeout:()=>1,clearTimeout(){}});
  const source=fs.readFileSync('public/face-monitor.js','utf8').replace(/^import[^\n]*\n/gm,'');
  new vm.Script(source).runInContext(context);await get('camera-toggle').listeners.click();
  assert.deepEqual(states,[false]);assert.equal(get('camera-help').classList.contains('hidden'),false);assert.equal(get('camera-help-title').textContent,'Camera access is blocked');assert.equal(get('camera-toggle').disabled,false);assert.equal(get('camera-status').textContent,'Camera off');

@@ -6,7 +6,7 @@
   <title>Test - Eco SamISI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root { --canvas:#faf9f5; --surface-card:#efe9de; --surface-soft:#f5f0e8; --ink:#141413; --body:#3d3d3a; --muted:#6c6a64; --hairline:#e6dfd8; --primary:#cc785c; --primary-active:#a9583e; --on-primary:#fff; --error:#c64545; --success:#5db872; --radius-md:8px; --radius-lg:12px; }
     * { box-sizing:border-box; } html,body { margin:0; overflow-x:hidden; }
@@ -67,6 +67,7 @@
   <link rel="icon" type="image/webp" href="/assets/samisi-logo.webp">
   <link rel="apple-touch-icon" href="/assets/samisi-logo.webp">
   <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/theme.css">
   <script src="/translations.js"></script>
   <script src="/i18n.js"></script>
   <script src="/app-shell.js" defer></script>
@@ -92,10 +93,12 @@
     <section id="camera-access-notice" class="exam-notice" aria-label="Assessment guidelines">
       <strong>A fair space for everyone.</strong><p>Work independently. Keep this tab open and avoid screenshots, copying or help from others. Camera access is required. Keep one face visible and face the screen.</p>
       <p style="margin-top:8px">During this test, low-resolution camera images are shared live with your teacher. Images are kept briefly in memory and are not recorded. Face-position estimates are reminders for teacher review, not proof of cheating.</p>
-      <p>Each question has its own timer. Looking away hides the question while the timer continues. Your first tab or app switch immediately submits the attempt and flags it for teacher review. No warning is given.</p><label class="monitor-consent"><input type="checkbox" id="monitoring-consent"> I understand the rules and agree to share my camera with the supervising teacher.</label><div class="monitor-controls"><button type="button" id="camera-toggle">Allow camera and start</button></div>
+      <p>Each question has its own timer. Looking away hides the question while the timer continues. Your first tab or app switch immediately submits the attempt and flags it for teacher review. No warning is given.</p><p>Your device also estimates eye direction, talking and whether another person is in view. Sustained incidents are noted for your teacher to review. They never change your score on their own.</p><label class="monitor-consent"><input type="checkbox" id="monitoring-consent"> I understand the rules and agree to share my camera with the supervising teacher.</label><div class="monitor-controls"><button type="button" id="camera-toggle">Allow camera and start</button></div>
     </section>
     <div id="camera-help" class="camera-help hidden" role="status"><strong id="camera-help-title"></strong><p id="camera-help-text"></p><button type="button" id="copy-test-link">Copy test link</button><span id="camera-link-feedback" class="status"></span></div>
     <div id="quiz-progress" class="quiz-summary hidden"><span id="question-position" aria-live="polite"></span><span id="quiz-count">0 answered</span><time id="question-timer" class="question-timer" aria-label="Time remaining">—</time><progress id="quiz-meter" value="0" max="1" aria-label="Questions answered"></progress></div>
+    <div id="time-notice" class="time-notice hidden" role="status" aria-live="polite"></div>
+    <div id="paused-notice" class="paused-notice hidden" role="status" aria-live="polite"><h2>Your teacher paused the test</h2><p>Your answers and remaining time are saved. The question will come back when your teacher resumes the test. Keep this page open.</p></div>
     <div id="camera-gate" class="camera-gate" role="status"><h2 id="camera-gate-title">Camera required</h2><p id="camera-gate-text">Allow camera access to unlock the questions. The test pauses if the camera stops.</p></div>
     <div id="error" class="error"></div>
     <div id="result" class="result hidden"></div>

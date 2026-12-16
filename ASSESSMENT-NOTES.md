@@ -24,11 +24,31 @@ Manual termination requires a reason, preserves submitted answers and adds an au
 
 Watermarks and copy/print/context-menu restrictions deter copying. Browsers cannot guarantee that operating-system screenshots or external cameras are blocked.
 
+## Teacher time controls
+
+The editor sets each question's limit in minutes and seconds (10 seconds to 60 minutes), with ±1 minute steps, a running total and "set every question to N minutes". Limits are still stored in seconds.
+
+During a test, the test owner or an administrator can add 1–60 minutes to one student's current question, or to the current question of every active student. An extension applies only to that question; later questions keep their own limits. Remaining time is capped at three hours. Pause stores the remaining time and stops the clock: the question is hidden, answers cannot be saved, and no timeout occurs. Resume restarts the clock with the stored time. Leaving the page while paused is logged (`focus_loss_paused`) and does not submit the attempt. Every change is an audit event (`time_extended` with seconds, `paused`, `resumed`). Time actions on finished attempts are rejected. Students see the change on their next heartbeat (about two seconds).
+
+## Camera review signals
+
+The on-device face model also estimates eye direction and mouth movement (MediaPipe blendshapes), and face size in frame. Sustained episodes are sent to the server with their duration: another person in view (≥1.5 s), face not visible (≥3 s), head turned away (≥3 s), eyes off screen with the head still facing forward (≥2.5 s), repeated mouth movement suggesting talking (≥4 s) and being too far from the camera (≥5 s). Blinks are ignored. Episodes longer than 30 seconds are reported in parts. At most 200 camera events are stored per attempt, and nothing is recorded while an attempt is paused.
+
+Signals are weighted into a review level (none, low, medium, high) shown in the live monitor and the CSV summary. They never change a score, end an attempt or set the focus-loss flag; they are prompts for teacher review, not proof of cheating. Detection runs in the student's browser, so a modified client can suppress it. Phones and other objects are not detected; that would need an additional object-detection model.
+
+Deploying these features changes the `testAttempts` schema (`pausedAt`, `pausedRemainingMs`, and an optional `seconds` on events). Follow the coordinated rollout below.
+
 ## AI and access
 
-All AI HTTP routes require teacher or administrator access. AI drafts support choice, written and mixed assessments, per-question time suggestions and individual question reviews. Teachers can review and save drafts. An explicit teacher request to create a test uses one asynchronous `create_test` action that waits for validated generation and a confirmed save, then presents the real room code. Draft-only requests use `generate_questions`. Saves use an owner-scoped creation request ID so retrying a lost response returns the same test. Failed generation remains an error and never becomes generic fallback questions. Guided website actions are restricted to teacher-workspace navigation, drafting and saving tests; they cannot delete, change permissions or end student attempts. Escape stops a running action sequence.
+All AI HTTP routes require teacher or administrator access. AI drafts support choice, written and mixed assessments, per-question time suggestions and individual question reviews. Teachers can review and save drafts. An explicit teacher request to create a test uses one asynchronous `create_test` action that waits for validated generation and a confirmed save, then presents the real room code. Draft-only requests use `generate_questions`. Saves use an owner-scoped creation request ID so retrying a lost response returns the same test. Failed generation remains an error and never becomes generic fallback questions. Guided website actions can navigate the teacher workspace, draft and save tests, edit an existing test (title, questions, per-question times, delivery settings), open the editor or live monitor, add time, pause or resume one student or the whole class, grade open answers and export results. Administrators can also give or remove teacher access and change AI limits; the assistant cannot change administrator rights. These typed actions call the same HTTP routes as the page buttons, so the server still enforces teacher, administrator and ownership checks. Tests are matched by room code or title and students by full name; ambiguous or missing matches stop the task instead of guessing. Deleting a test, removing questions, pausing the whole class, ending an attempt, allowing a retake and changing teacher access always show a confirmation dialog drawn by the page with the resolved target; only a real click confirms, and a confirmation is never carried across a page change. Escape stops a running action sequence. The assistant's context includes the teacher's test titles, room codes and question times, never student answers.
 
 All database functions require an HMAC proof from the Express server, bound to the function, payload and expiry. Attempt operations also enforce owner identity. This closes direct access to answer keys, role assignments, settings and AI data through the public Convex endpoint.
+
+## Open answers (AI graded)
+
+Open questions have a teacher-written reference answer and optional grading guidance; students never receive either. When an attempt finishes (submitted, timed out, focus loss or ended by the teacher), the server grades its open answers in the background with the test owner's AI configuration and daily limit. Empty answers score 0 without an AI call. The student answer is passed to the model as JSON data, separate from the instructions, and the reply must give every item a score of 0, 0.5 or 1, or the batch is marked as failed. Failed grading shows "needs your grading" in the monitor with a retry button, and the server waits five minutes before retrying on its own. Teachers can override any grade with one click; an AI grade never replaces a teacher's grade. Scores may include halves. CSV exports wait up to 60 seconds for pending grading and include points, feedback and grading state. AI grading is an aid: review it before results matter.
+
+Deploying this adds `open` question fields (`modelAnswer`, `rubric`) to `tests` and `grades` to `testAttempts`, plus the `attempts:gradingWork` and `attempts:setGrades` functions.
 
 ## Coordinated rollout
 

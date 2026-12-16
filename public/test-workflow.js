@@ -4,17 +4,18 @@ export function normalizeGenerationInput(input={}) {
  if(!Number.isInteger(count)||count<1||count>15)throw Error('Choose between 1 and 15 questions.');
  const language=({en:'English',english:'English',uz:'Uzbek',uzbek:'Uzbek',"o'zbek":'Uzbek',ru:'Russian',russian:'Russian'})[String(input.language||'English').toLowerCase()]||'English';
  const difficulty=({introductory:'Introductory',beginner:'Introductory',easy:'Introductory',intermediate:'Intermediate',medium:'Intermediate',advanced:'Advanced',hard:'Advanced'})[String(input.difficulty||'Intermediate').toLowerCase()]||'Intermediate';
- const format=({choice:'choice',multiple_choice:'choice','multiple-choice':'choice',mcq:'choice',text:'text',written:'text',mixed:'mixed'})[String(input.format||'choice').toLowerCase()]||'choice';
+ const format=({choice:'choice',multiple_choice:'choice','multiple-choice':'choice',mcq:'choice',text:'text',written:'text',open:'open',essay:'open',open_ended:'open','open-ended':'open',mixed:'mixed'})[String(input.format||'choice').toLowerCase()]||'choice';
  return{topic,count,language,difficulty,format};
 }
 export function validateGeneratedSet(data,count,format) {
  if(!data||typeof data.title!=='string'||!data.title.trim()||!Array.isArray(data.questions)||data.questions.length!==(count??data.questions.length)||!data.questions.length)throw Error('The assistant returned an incomplete question set. Please try again.');
  if(new Set(data.questions.map(q=>String(q?.text||'').trim().replace(/\s+/g,' ').toLowerCase())).size!==data.questions.length)throw Error('The question set contains duplicate questions. Please try again.');
- if(format==='text'&&data.questions.some(q=>q.type!=='text')||format==='choice'&&data.questions.some(q=>q.type==='text')||format==='mixed'&&data.questions.length>1&&(!data.questions.some(q=>q.type==='text')||!data.questions.some(q=>q.type!=='text')))throw Error('The assistant returned the wrong answer format. Please try again.');
+ if(format==='text'&&data.questions.some(q=>q.type!=='text')||format==='open'&&data.questions.some(q=>q.type!=='open')||format==='choice'&&data.questions.some(q=>q.type==='text'||q.type==='open')||format==='mixed'&&data.questions.length>1&&(!data.questions.some(q=>q.type==='text')||!data.questions.some(q=>q.type!=='text')))throw Error('The assistant returned the wrong answer format. Please try again.');
  for(const q of data.questions){
   if(!q?.text?.trim())throw Error('The assistant returned an incomplete question set. Please try again.');
   if(q.timeLimitSeconds!==undefined&&(!Number.isInteger(q.timeLimitSeconds)||q.timeLimitSeconds<10||q.timeLimitSeconds>3600))throw Error('Question time must be 10–3600 seconds.');
-  if(q.type==='text'){if(!Array.isArray(q.acceptedAnswers)||!q.acceptedAnswers.length||q.acceptedAnswers.some(a=>typeof a!=='string'||!a.trim()))throw Error('Written questions need an accepted answer.');}
+  if(q.type==='open'){if(typeof q.modelAnswer!=='string'||!q.modelAnswer.trim())throw Error('Open questions need a reference answer.');}
+  else if(q.type==='text'){if(!Array.isArray(q.acceptedAnswers)||!q.acceptedAnswers.length||q.acceptedAnswers.some(a=>typeof a!=='string'||!a.trim()))throw Error('Written questions need an accepted answer.');}
   else if(!Array.isArray(q.options)||q.options.length<2||q.options.length>8||q.options.some(o=>typeof o!=='string'||!o.trim())||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>=q.options.length)throw Error('The assistant returned an invalid answer option. Please try again.');
  }
  return data;
@@ -36,7 +37,7 @@ export function createTestWorkflow({api=requestJson,makeId=()=>crypto.randomUUID
  async function generate(input,{signal}={}){
   const request=normalizeGenerationInput(input);draft=null;draftOwner=null;saveId=null;const user=await teacher();onStatus('Preparing your question set…');
   let data=await api('/api/ai/questions',{body:request,signal});
-  if(data.isPreview&&request.format!=='choice')data={...data,questions:data.questions.map((q,index)=>request.format==='text'||index%2===1?{text:q.text,type:'text',options:[],correctIndex:-1,acceptedAnswers:[q.options[q.correctIndex]],timeLimitSeconds:q.timeLimitSeconds||60}:q)};
+  if(data.isPreview&&request.format!=='choice')data={...data,questions:data.questions.map((q,index)=>request.format==='open'?{text:q.text,type:'open',options:[],correctIndex:-1,modelAnswer:q.options[q.correctIndex],timeLimitSeconds:Math.max(q.timeLimitSeconds||60,180)}:request.format==='text'||index%2===1?{text:q.text,type:'text',options:[],correctIndex:-1,acceptedAnswers:[q.options[q.correctIndex]],timeLimitSeconds:q.timeLimitSeconds||60}:q)};
   validateGeneratedSet(data,request.count,request.format);draft=data;draftOwner=String(user.telegramId);saveId=makeId();return data;
  }
  async function save({signal,requestId=saveId,set=draft,owner=draftOwner}={}){

@@ -6,7 +6,7 @@
   <title>Teacher - Eco SamISI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root { --canvas:#faf9f5; --surface-soft:#f5f0e8; --surface-card:#efe9de; --surface-dark:#181715; --surface-dark-elevated:#252320; --ink:#141413; --body:#3d3d3a; --muted:#6c6a64; --hairline:#e6dfd8; --primary:#cc785c; --primary-active:#a9583e; --on-primary:#fff; --on-dark:#faf9f5; --on-dark-soft:#a09d96; --error:#c64545; --radius-md:8px; --radius-lg:12px; --radius-pill:9999px; }
     * { box-sizing: border-box; }
@@ -66,6 +66,7 @@
   <link rel="icon" type="image/webp" href="/assets/samisi-logo.webp">
   <link rel="apple-touch-icon" href="/assets/samisi-logo.webp">
   <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/theme.css">
   <script src="/translations.js"></script>
   <script src="/i18n.js"></script>
   <script src="/app-shell.js" defer></script>
@@ -113,6 +114,7 @@
         <fieldset class="delivery-settings"><legend>Question bank & randomization</legend><p class="muted">Keep all your questions in this bank. Choose how many each student receives; a smaller set is drawn randomly without repeats.</p><div class="field"><label for="questions-per-attempt">Questions per attempt</label><input id="questions-per-attempt" type="number" min="1" step="1" placeholder="All questions"><span class="muted" id="bank-size"></span></div><label class="checkbox-label"><input id="shuffle-questions" type="checkbox"> Shuffle question order for each attempt</label><label class="checkbox-label"><input id="shuffle-options" type="checkbox"> Shuffle answer options for each attempt</label><p class="muted">The saved order stays the same when a student reconnects. Written answers keep their accepted answer key.</p></fieldset>
         <div class="divider"></div>
         <div class="row" style="justify-content:space-between; margin-bottom:16px;"><h3 style="margin:0; font-size:18px; color:var(--on-dark);">Questions</h3><button type="button" id="add-question-btn" class="small-btn">Add question</button></div>
+        <div class="bulk-time" id="bulk-time"><div><strong>Question timing</strong><p class="muted" id="time-summary" aria-live="polite"></p></div><div class="bulk-time-controls"><label for="bulk-minutes">Set every question to</label><input id="bulk-minutes" type="number" min="1" max="60" step="1" value="1" inputmode="numeric"><span class="muted">min</span><button type="button" id="apply-bulk-time" class="small-btn">Apply to all</button></div></div>
         <div id="questions-editor"></div>
         <div id="editor-error" class="error" aria-live="polite"></div>
         <div class="row" style="margin-top:16px;">
@@ -192,6 +194,23 @@
       });
     }
 
+    // Question time is stored in seconds (.q-time) and edited as minutes + seconds.
+    const clampTime=seconds=>Math.min(3600,Math.max(10,Math.round(seconds)));
+    const formatDuration=seconds=>{const m=Math.floor(seconds/60),s=seconds%60;return m&&s?m+' min '+s+' sec':m?m+' min':s+' sec';};
+    function setQuestionTime(root,seconds){const value=clampTime(seconds);root.querySelector('.q-time').value=value;root.querySelector('.q-min').value=Math.floor(value/60);root.querySelector('.q-sec').value=value%60;updateTimeSummary();}
+    function bindTimeControl(root,seconds){
+      const read=()=>Number(root.querySelector('.q-min').value||0)*60+Number(root.querySelector('.q-sec').value||0);
+      root.querySelectorAll('.q-min,.q-sec').forEach(input=>{input.addEventListener('input',()=>{root.querySelector('.q-time').value=clampTime(read());updateTimeSummary();});input.addEventListener('change',()=>setQuestionTime(root,read()));});
+      root.querySelectorAll('.time-step').forEach(button=>button.addEventListener('click',()=>setQuestionTime(root,Number(root.querySelector('.q-time').value)+Number(button.dataset.step))));
+      setQuestionTime(root,seconds);
+    }
+    function updateTimeSummary(){
+      const summary=document.getElementById('time-summary');if(!summary)return;
+      const times=[...document.querySelectorAll('#questions-editor .q-time')].map(input=>Number(input.value)||0);
+      const total=times.reduce((sum,value)=>sum+value,0);
+      summary.textContent=times.length?times.length+' '+(times.length===1?'question':'questions')+' · '+formatDuration(total)+' in total':'';
+    }
+
     function questionBlock(q={}, idx=0) {
       const wrap = document.createElement('div');
       wrap.className = 'q-block';
@@ -202,7 +221,7 @@
       removeQ.addEventListener('click', () => { wrap.remove(); renumberQuestions(); });
       const check=document.createElement('button');check.type='button';check.className='small-btn';check.textContent='Ask AI to check';
       const review=document.createElement('p');review.className='question-review';review.dataset.userContent='';review.setAttribute('role','status');
-      check.onclick=async()=>{check.disabled=true;review.textContent=window.I18n.t('Checking accuracy and timing…');try{const rows=[...wrap.querySelectorAll('.opt-row')];const question={text:wrap.querySelector('.q-text').value,type:wrap.querySelector('.q-type').value,timeLimitSeconds:Number(wrap.querySelector('.q-time').value),options:rows.map(r=>r.querySelector('.opt-text').value),correctIndex:rows.findIndex(r=>r.querySelector('.opt-correct').checked),acceptedAnswers:wrap.querySelector('.q-accepted').value.split('\n')};const data=await api('/api/ai/review-question',{method:'POST',body:JSON.stringify({question,language:{uz:'Uzbek',ru:'Russian',en:'English'}[window.I18n.language]})});review.textContent=data.review;}catch(e){review.textContent=e.message;}finally{check.disabled=false;}};
+      check.onclick=async()=>{check.disabled=true;review.textContent=window.I18n.t('Checking accuracy and timing…');try{const rows=[...wrap.querySelectorAll('.opt-row')];const question={text:wrap.querySelector('.q-text').value,type:wrap.querySelector('.q-type').value,timeLimitSeconds:Number(wrap.querySelector('.q-time').value),options:rows.map(r=>r.querySelector('.opt-text').value),correctIndex:rows.findIndex(r=>r.querySelector('.opt-correct').checked),acceptedAnswers:wrap.querySelector('.q-accepted').value.split('\n'),modelAnswer:wrap.querySelector('.q-model').value,rubric:wrap.querySelector('.q-rubric').value};const data=await api('/api/ai/review-question',{method:'POST',body:JSON.stringify({question,language:{uz:'Uzbek',ru:'Russian',en:'English'}[window.I18n.language]})});review.textContent=data.review;}catch(e){review.textContent=e.message;}finally{check.disabled=false;}};
       head.append(check,removeQ);
       const textField = document.createElement('div'); textField.className='field';
       textField.innerHTML = `<label>Question text</label><input type="text" class="q-text" placeholder="Enter question" value="${escapeHtml(q.text||'')}">`;
@@ -259,12 +278,15 @@
 
       syncAddOptVisibility();
       const settings=document.createElement('div');settings.className='question-settings';
-      settings.innerHTML='<label>Answer format<select class="q-type"><option value="choice">Multiple choice</option><option value="text">Written answer</option></select></label><label>Time limit (seconds)<input class="q-time" type="number" min="10" max="3600" step="1" value="'+(q.timeLimitSeconds||60)+'"></label>';
+      settings.innerHTML='<label>Answer format<select class="q-type"><option value="choice">Multiple choice</option><option value="text">Written answer</option><option value="open">Open answer · AI graded</option></select></label><div class="time-field"><span class="time-field-label">Time limit</span><div class="time-control"><button type="button" class="time-step" data-step="-60" aria-label="Remove one minute">−1 min</button><label class="time-part"><input class="q-min" type="number" min="0" max="60" step="1" inputmode="numeric" aria-label="Minutes"><span>min</span></label><label class="time-part"><input class="q-sec" type="number" min="0" max="59" step="5" inputmode="numeric" aria-label="Seconds"><span>sec</span></label><button type="button" class="time-step" data-step="60" aria-label="Add one minute">+1 min</button><input class="q-time" type="hidden"></div></div>';
       settings.querySelector('.q-type').value=q.type||'choice';
+      bindTimeControl(settings,q.timeLimitSeconds||60);
       const accepted=document.createElement('div');accepted.className='field';accepted.innerHTML='<label>Accepted answers · one per line</label><textarea class="q-accepted" placeholder="Enter the correct answer"></textarea><p class="muted">Exact matching ignores capital letters and extra spaces. Add alternative spellings or equivalent numbers as separate answers.</p>';
       accepted.querySelector('textarea').value=(q.acceptedAnswers||[]).join('\n');
-      const syncType=()=>{const written=settings.querySelector('.q-type').value==='text';presetField.hidden=written;optsWrap.hidden=written;addOpt.hidden=written;accepted.hidden=!written;};settings.querySelector('.q-type').addEventListener('change',syncType);syncType();
-      wrap.append(head, textField, settings, accepted, presetField, optsWrap, addOpt, review);
+      const openField=document.createElement('div');openField.className='field open-answer-fields';openField.innerHTML='<label>Reference answer</label><textarea class="q-model" placeholder="What a complete, correct answer should contain"></textarea><label>Grading guidance (optional)</label><textarea class="q-rubric" placeholder="e.g. Full marks need both the definition and an example. Half marks for the definition only."></textarea><p class="muted">After the student finishes, AI compares the answer with your reference and gives 1, ½ or 0 points with feedback. You can change any grade in the live monitor.</p>';
+      openField.querySelector('.q-model').value=q.modelAnswer||'';openField.querySelector('.q-rubric').value=q.rubric||'';
+      const syncType=()=>{const type=settings.querySelector('.q-type').value,choice=type==='choice';presetField.hidden=!choice;optsWrap.hidden=!choice;addOpt.hidden=!choice;accepted.hidden=type!=='text';openField.hidden=type!=='open';};settings.querySelector('.q-type').addEventListener('change',syncType);syncType();
+      wrap.append(head, textField, settings, accepted, openField, presetField, optsWrap, addOpt, review);
       return wrap;
     }
 
@@ -338,6 +360,7 @@
         const type=block.querySelector('.q-type').value;
         const timeLimitSeconds=Number(block.querySelector('.q-time').value);
         if(!Number.isInteger(timeLimitSeconds)||timeLimitSeconds<10||timeLimitSeconds>3600)throw new Error('Question time must be 10–3600 seconds.');
+        if(type==='open'){const modelAnswer=block.querySelector('.q-model').value.trim(),rubric=block.querySelector('.q-rubric').value.trim();if(!text||!modelAnswer)throw new Error(`Question ${i+1}: enter the question and a reference answer.`);return{text,type,timeLimitSeconds,modelAnswer,...(rubric?{rubric}:{}),options:[],correctIndex:-1};}
         if(type==='text'){const acceptedAnswers=block.querySelector('.q-accepted').value.split('\n').map(s=>s.trim()).filter(Boolean);if(!text||!acceptedAnswers.length)throw new Error('Enter question text and at least one accepted answer.');return{text,type,timeLimitSeconds,acceptedAnswers,options:[],correctIndex:-1};}
         const optRows = [...block.querySelectorAll('.opt-row')];
         const options = optRows.map(r => r.querySelector('.opt-text').value.trim());
@@ -380,7 +403,7 @@
     let resolveWorkspace,rejectWorkspace;
     const workspaceReady=new Promise((resolve,reject)=>{resolveWorkspace=resolve;rejectWorkspace=reject;});
     workspaceReady.catch(()=>{});
-    window.TeacherWorkspace={ready:workspaceReady,save:saveCurrentTest,open:openEditor,collect:collectEditorData};
+    window.TeacherWorkspace={ready:workspaceReady,save:saveCurrentTest,open:openEditor,collect:collectEditorData,reload:loadTests};
 
     async function init() {
       const status = document.getElementById('status');
@@ -429,6 +452,13 @@
       qe.appendChild(questionBlock({text:'',options:['',''],correctIndex:0}, qe.children.length));
       renumberQuestions();
     });
+    document.getElementById('apply-bulk-time').addEventListener('click', () => {
+      const minutes=Number(document.getElementById('bulk-minutes').value);
+      if(!Number.isInteger(minutes)||minutes<1||minutes>60){document.getElementById('editor-error').textContent='Choose between 1 and 60 minutes.';return;}
+      document.querySelectorAll('#questions-editor .q-block').forEach(block=>setQuestionTime(block,minutes*60));
+      document.getElementById('editor-error').textContent='';
+    });
+    new MutationObserver(updateTimeSummary).observe(document.getElementById('questions-editor'),{childList:true});
     document.getElementById('cancel-edit-btn').addEventListener('click', closeEditor);
     document.getElementById('save-test-btn').addEventListener('click', async () => {
       try { await saveCurrentTest(); } catch (e) { document.getElementById('editor-error').textContent = e.message; }

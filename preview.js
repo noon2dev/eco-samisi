@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
 import {exportResults} from "./assessment-results.js";
-import {newAttempt,applyAttemptAction,publicAttempt,advanceExpired,scoreAnswers,normalizeQuestion,normalizeDelivery,latestAttempt,authorizeRetake,summarizeAttempt} from "./assessment-model.js";
+import {newAttempt,applyAttemptAction,publicAttempt,advanceExpired,scoreAnswers,normalizeQuestion,normalizeDelivery,latestAttempt,authorizeRetake,summarizeAttempt,normalizeTimeAction,ungradedOpenAnswers,applyGrades} from "./assessment-model.js";
+import {splitEmpty,demoGrade} from "./open-grading.js";
+// Preview grading is instant and uses keyword overlap instead of a real AI.
+function demoGradeAttempt(attempt,includeFailed=false){const items=ungradedOpenAnswers(attempt,{includeFailed});if(!items.length)return attempt;const {empty,toGrade}=splitEmpty(items);return applyGrades(attempt,[...empty,...toGrade.map(demoGrade)],'ai',Date.now());}
 import { sampleQuestionSet } from "./sample-questions.js";
 import { normalizeQuestionRequest } from "./question-generation.js";
 
@@ -65,8 +68,13 @@ export function createPreviewMiddleware() {
       return res.json(sampleQuestionSet(requested.language, requested.count));
     }
     if (route === "/api/admin/admins" && req.method === "GET") return res.json({ admins: [user.telegramId] });
-    if (route === "/api/admin/teachers" && req.method === "GET") return res.json({ teachers: [user.telegramId] });
-    if (route === "/api/admin/settings" && req.method === "GET") return res.json({ aiProvider: "openrouter", aiTier: "free", aiModel: "Preview", sessionDurationMinutes: 360, dailyLimit: 100 });
+    if (route === "/api/admin/teachers" && req.method === "GET") return res.json({ teachers: state.users.filter(u=>u.isTeacher).map(u=>u.telegramId) });
+    if (route === "/api/admin/teachers" && req.method === "POST") { const target=state.users.find(u=>u.telegramId===String(req.body?.telegramId||''));if(!target)return res.status(400).json({error:"A numeric Telegram ID is required"});target.isTeacher=true;return res.json({ teachers: state.users.filter(u=>u.isTeacher).map(u=>u.telegramId) }); }
+    const adminTeacherMatch = route.match(/^\/api\/admin\/teachers\/(\d+)$/);
+    if (adminTeacherMatch && req.method === "DELETE") { const target=state.users.find(u=>u.telegramId===adminTeacherMatch[1]);if(target&&target!==user)target.isTeacher=false;return res.json({ teachers: state.users.filter(u=>u.isTeacher).map(u=>u.telegramId) }); }
+    state.aiLimits ||= { sessionDurationMinutes: 360, dailyLimit: 100 };
+    if (route === "/api/admin/settings/ai-limits" && req.method === "POST") { state.aiLimits = { sessionDurationMinutes: Math.max(5, Math.min(1440, Number(req.body?.sessionDurationMinutes || 360))), dailyLimit: Math.max(1, Math.min(5000, Number(req.body?.dailyLimit || 100))) }; return res.json({ ok: true, ...state.aiLimits }); }
+    if (route === "/api/admin/settings" && req.method === "GET") return res.json({ aiProvider: "openrouter", aiTier: "free", aiModel: "Preview", ...state.aiLimits });
     if (route === "/api/admin/ai/usage") return res.json({ usage: [] });
     if (route === "/api/admin/ai/runs") return res.json({ runs: [] });
     if (route === "/api/teacher/tests") {
@@ -105,14 +113,22 @@ export function createPreviewMiddleware() {
       return res.json({attempt:publicAttempt(attempt,now)});
     }
     const actionMatch=route.match(/^\/api\/attempts\/([^/]+)\/(action|frame)$/);
-    if(actionMatch&&req.method==='POST'){const attempt=state.attempts.get(actionMatch[1]);if(!attempt)return res.status(404).json({error:'Attempt not found'});if(actionMatch[2]==='frame')return res.sendStatus(204);try{const next=applyAttemptAction(attempt,req.body,Date.now());state.attempts.set(next._id,next);return res.json({attempt:publicAttempt(next,Date.now())});}catch(e){return res.status(400).json({error:e.message});}}
+    if(actionMatch&&req.method==='POST'){const attempt=state.attempts.get(actionMatch[1]);if(!attempt)return res.status(404).json({error:'Attempt not found'});if(actionMatch[2]==='frame')return res.sendStatus(204);if(!['answer','next','submit','heartbeat','focus_loss','proctor'].includes(req.body?.kind))return res.status(400).json({error:'Invalid action'});try{const next=demoGradeAttempt(applyAttemptAction(attempt,req.body,Date.now()));state.attempts.set(next._id,next);return res.json({attempt:publicAttempt(next,Date.now())});}catch(e){return res.status(400).json({error:e.message});}}
     const monitorMatch=route.match(/^\/api\/teacher\/tests\/([^/]+)\/monitor$/);
-    if(monitorMatch){const attempts=[...state.attempts.values()].filter(a=>a.testId===monitorMatch[1]);const participants=attempts.map(a=>{const next=advanceExpired(a,Date.now());state.attempts.set(next._id,next);const latest=latestAttempt(attempts.filter(item=>item.studentTelegramId===a.studentTelegramId));return{...summarizeAttempt(next,Date.now(),latest._id===a._id),cameraUpdatedAt:null};});return res.json({participants});}
+    if(monitorMatch){const attempts=[...state.attempts.values()].filter(a=>a.testId===monitorMatch[1]);const participants=attempts.map(a=>{const next=demoGradeAttempt(advanceExpired(a,Date.now()));state.attempts.set(next._id,next);const latest=latestAttempt(attempts.filter(item=>item.studentTelegramId===a.studentTelegramId));return{...summarizeAttempt(next,Date.now(),latest._id===a._id),cameraUpdatedAt:null};});return res.json({participants});}
     const retakeMatch=route.match(/^\/api\/teacher\/attempts\/([^/]+)\/retake$/);
     if(retakeMatch&&req.method==='POST'){try{const attempt=state.attempts.get(retakeMatch[1]);if(!attempt)return res.status(404).json({error:'Attempt not found'});const latest=latestAttempt([...state.attempts.values()].filter(a=>a.testId===attempt.testId&&a.studentTelegramId===attempt.studentTelegramId));if(latest._id!==attempt._id)return res.status(400).json({error:'Only the latest attempt can be authorized for a retake.'});const next=authorizeRetake(attempt,user,req.body.reason,Date.now());state.attempts.set(next._id,next);return res.json({ok:true,retakeAvailable:true});}catch(e){return res.status(400).json({error:e.message});}}
     const exportMatch=route.match(/^\/api\/teacher\/tests\/([^/]+)\/results.csv$/);
     if(exportMatch){if(!tests.some(t=>t._id===exportMatch[1]))return res.status(404).json({error:'Test not found'});const attempts=[...state.attempts.values()].filter(a=>a.testId===exportMatch[1]).map(a=>advanceExpired(a,Date.now()));const details=req.query?.details==='answers';return res.set({'Cache-Control':'no-store','Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="assessment-'+(details?'answers':'results')+'.csv"'}).send(exportResults(attempts,details));}
-    const endMatch=route.match(/^\/api\/teacher\/attempts\/([^/]+)\/end$/);if(endMatch){const attempt=state.attempts.get(endMatch[1]);if(!attempt)return res.status(404).json({error:'Attempt not found'});if(!req.body?.reason?.trim())return res.status(400).json({error:'Enter a reason'});const next=applyAttemptAction(attempt,{kind:'terminate',reason:req.body.reason},Date.now());state.attempts.set(next._id,next);return res.json({attempt:publicAttempt(next,Date.now())});}
+    const timeMatch=route.match(/^\/api\/teacher\/(attempts|tests)\/([^/]+)\/time$/);
+    if(timeMatch&&req.method==='POST'){try{const action=normalizeTimeAction(req.body),now=Date.now();
+      if(timeMatch[1]==='attempts'){const attempt=state.attempts.get(timeMatch[2]);if(!attempt)return res.status(404).json({error:'Attempt not found'});const next=applyAttemptAction(attempt,action,now);state.attempts.set(next._id,next);return res.json({attempt:publicAttempt(next,now)});}
+      if(!tests.some(t=>t._id===timeMatch[2]))return res.status(404).json({error:'Test not found'});let updated=0;
+      for(const attempt of [...state.attempts.values()].filter(a=>a.testId===timeMatch[2])){const current=advanceExpired(attempt,now);if(current.status!=='active'){state.attempts.set(current._id,current);continue;}const next=applyAttemptAction(current,action,now);state.attempts.set(next._id,next);if(next.updatedAt===now)updated++;}
+      return res.json({updated});}catch(e){return res.status(400).json({error:e.message});}}
+    const gradeMatch=route.match(/^\/api\/teacher\/attempts\/([^/]+)\/(grade|regrade)$/);
+    if(gradeMatch&&req.method==='POST'){try{const attempt=state.attempts.get(gradeMatch[1]);if(!attempt)return res.status(404).json({error:'Attempt not found'});const next=gradeMatch[2]==='grade'?applyGrades(advanceExpired(attempt,Date.now()),[{index:Number(req.body?.index),score:Number(req.body?.score),feedback:String(req.body?.feedback||'')}],'teacher',Date.now()):demoGradeAttempt(attempt,true);state.attempts.set(next._id,next);return res.json({ok:true});}catch(e){return res.status(400).json({error:e.message});}}
+    const endMatch=route.match(/^\/api\/teacher\/attempts\/([^/]+)\/end$/);if(endMatch){const attempt=state.attempts.get(endMatch[1]);if(!attempt)return res.status(404).json({error:'Attempt not found'});if(!req.body?.reason?.trim())return res.status(400).json({error:'Enter a reason'});const next=demoGradeAttempt(applyAttemptAction(attempt,{kind:'terminate',reason:req.body.reason},Date.now()));state.attempts.set(next._id,next);return res.json({attempt:publicAttempt(next,Date.now())});}
     if (route === "/api/ai/session" || route === "/api/ai/session/reset") {
       if (req.method === "POST") messages.length = 0;
       return res.json({ session: { id: "preview", status: "active", createdAt: state.createdAt, expiresAt: state.createdAt + 21600000, documentName: "" }, config: { provider: "Demo", tier: "preview", model: "Sample responses" } });
@@ -121,7 +137,9 @@ export function createPreviewMiddleware() {
     if (route === "/api/ai/chat" && req.method === "POST") {
       let content = req.body?.language === "Uzbek" ? "Bu dizaynni sinash uchun namuna javob. O‘qituvchi bo‘limida namuna testni tahrirlashingiz yoki DEMO01 xonasini sinashingiz mumkin. Haqiqiy AI javoblari uchun o‘z hisobingiz bilan kiring." : req.body?.language === "Russian" ? "Это пример ответа для демонстрации. Вы можете отредактировать пробный тест в кабинете преподавателя или открыть комнату DEMO01. Чтобы получать настоящие ответы ИИ, войдите со своим аккаунтом." : "This is a sample response for the design preview. You can explore the Teacher panel, edit a sample test, or try room DEMO01. Live AI responses are available after signing in with a real account.";
       const instruction=String(req.body?.message||'').toLowerCase();
-      if(/(?:make|create|build|yarat|tuz|созда|сдела|состав)/u.test(instruction)&&/(?:test|quiz|question|savol|тест|вопрос)/u.test(instruction)){
+      // Preview only: a site-actions block typed into the chat is echoed back so website actions can be tried without an AI provider.
+      const typedActions=String(req.body?.message||'').match(/```site-actions\s*[\s\S]*?```/i);if(typedActions)content='Demo: running the website actions you typed.\n\n'+typedActions[0];
+      if(!typedActions&&/(?:make|create|build|yarat|tuz|созда|сдела|состав)/u.test(instruction)&&/(?:test|quiz|question|savol|тест|вопрос)/u.test(instruction)){
         const count=Number(instruction.match(/\b(\d+)\b/)?.[1]||3);
         if(count<1||count>5)content='The local demo includes up to 5 sample questions. Sign in with a real account to generate larger sets.';
         else{const action={type:/(?:test|quiz|тест)/u.test(instruction)?'create_test':'generate_questions',topic:'Introduction to econometrics',count,language:req.body?.language||'English',difficulty:'Introductory',format:/(?:mixed|aralash|смеш)/u.test(instruction)?'mixed':/(?:written|yozma|письмен)/u.test(instruction)?'text':'choice'};content=(req.body?.language==='Uzbek'?'Sinov rejimida ekonometrika bo‘yicha namuna savollardan foydalanaman.':req.body?.language==='Russian'?'В демонстрации использую пример вопросов по эконометрике.':'In this demo I will use the sample econometrics questions.')+'\n\n```site-actions\n'+JSON.stringify([action])+'\n```';}

@@ -11,6 +11,15 @@
       .agent-cursor svg { width: 100%; height: 100%; display: block; }
       .agent-click-ring { position: fixed; width: 28px; height: 28px; margin-left: -14px; margin-top: -14px; border: 2px solid #cc785c; border-radius: 50%; z-index: 999998; pointer-events: none; animation: agent-ring .55s ease-out forwards; }
       @keyframes agent-ring { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.8); opacity: 0; } }
+      .agent-confirm { position: fixed; inset: 0; z-index: 1000000; display: grid; place-items: center; padding: 20px; background: rgba(15,23,28,.45); backdrop-filter: blur(3px); animation: agent-fade .18s ease-out; }
+      .agent-confirm-card { width: min(440px, 100%); background: #fff; color: #141413; border-radius: 16px; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.25); display: grid; gap: 10px; }
+      .agent-confirm-card .agent-confirm-eyebrow { margin: 0; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #b4542f; }
+      .agent-confirm-card h3 { margin: 0; font-size: 1.1rem; line-height: 1.35; }
+      .agent-confirm-card .agent-confirm-detail { margin: 0; color: #4b5560; white-space: pre-line; word-break: break-word; }
+      .agent-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+      .agent-confirm-card .agent-confirm-ok { background: #b42318; border-color: #b42318; color: #fff; }
+      .agent-confirm-card .agent-confirm-ok:hover { background: #912018; }
+      @keyframes agent-fade { from { opacity: 0; } to { opacity: 1; } }
       .agent-highlight { outline: 2px solid #cc785c !important; outline-offset: 3px; border-radius: 6px; transition: outline-color .2s; }
     `;
     document.head.appendChild(style);
@@ -75,13 +84,142 @@
 
   const builderIds=new Set(['open-question-builder','close-question-builder','question-topic','question-count','question-difficulty','question-language','question-format','generate-questions','use-question-draft','save-generated-test']);
   const editorIds=new Set(['new-test-btn','test-title','test-desc','add-question-btn','save-test-btn','questions-per-attempt','shuffle-questions','shuffle-options']);
+  // ---- Typed workspace actions. They call the same server routes as the page buttons, so the server still checks
+  // teacher, administrator and test ownership. The assistant only refers to tests and students by name; the runner
+  // resolves them and refuses ambiguous matches instead of guessing.
+  let currentUser=null;
+  const t=text=>window.I18n?.t(text)??text;
+  const TYPED=['update_test','open_test','open_monitor','extend_time','pause_time','resume_time','set_grade','export_results','delete_test','end_attempt','allow_retake','add_teacher','remove_teacher','set_ai_limits'];
+  async function api(path,{method='GET',body}={}){
+    const response=await fetch(path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,signal:activeController?.signal});
+    const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||('Request failed ('+response.status+').'));return data;
+  }
+  const norm=value=>String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+  function pick(items,wanted,label,fields){
+    const key=norm(wanted);if(!key)throw Error('Say which '+label+' to use.');
+    const exact=items.filter(item=>fields(item).some(field=>norm(field)===key));if(exact.length===1)return exact[0];
+    const matches=exact.length?exact:items.filter(item=>fields(item).some(field=>norm(field).includes(key)));if(matches.length===1)return matches[0];
+    if(!matches.length)throw Error('No '+label+' matches "'+wanted+'".');
+    throw Error('Several '+label+'s match "'+wanted+'": '+matches.slice(0,5).map(item=>fields(item)[0]).join(', ')+'. Please be more specific.');
+  }
+  const testName=test=>'"'+test.title+'"'+(test.roomId?' ('+test.roomId+')':'');
+  async function findTest(ref){const{tests=[]}=await api('/api/teacher/tests');return pick(tests,ref,'test',test=>[test.title,test.roomId||'',test._id]);}
+  async function findStudent(test,ref,{active=false}={}){
+    const{participants=[]}=await api('/api/teacher/tests/'+encodeURIComponent(test._id)+'/monitor');
+    const list=participants.filter(p=>p.isLatest!==false&&(!active||p.status==='active'));
+    return pick(list,ref,active?'student currently taking '+testName(test):'student in '+testName(test),p=>[p.fullName,p.id]);
+  }
+  const wholeClass=ref=>ref===undefined||ref===null||['','all','everyone','class','whole class','all students'].includes(norm(ref));
+  const duration=seconds=>seconds%60?Math.floor(seconds/60)+' min '+seconds%60+' s':seconds/60+' min';
+  function secondsFrom(item){const seconds=item.seconds!==undefined?Number(item.seconds):Math.round(Number(item.minutes)*60);if(!Number.isInteger(seconds)||seconds<10||seconds>3600)throw Error('Question time must be 10–3600 seconds.');return seconds;}
+  // A confirmation drawn by the page, never by the assistant: it names the resolved target and needs a real click.
+  function confirmAction(title,detail){
+    return new Promise((resolve,reject)=>{
+      ensureStyle();const overlay=document.createElement('div');overlay.className='agent-confirm';
+      overlay.innerHTML='<div class="agent-confirm-card" role="alertdialog" aria-modal="true"><p class="agent-confirm-eyebrow"></p><h3></h3><p class="agent-confirm-detail"></p><div class="agent-confirm-actions"><button type="button" class="secondary" data-choice="cancel"></button><button type="button" class="agent-confirm-ok" data-choice="ok"></button></div></div>';
+      overlay.querySelector('.agent-confirm-eyebrow').textContent=t('The assistant is asking for your confirmation');
+      overlay.querySelector('h3').textContent=title;overlay.querySelector('.agent-confirm-detail').textContent=detail||'';
+      overlay.querySelector('[data-choice="cancel"]').textContent=t('Cancel');overlay.querySelector('[data-choice="ok"]').textContent=t('Confirm');
+      const signal=activeController?.signal;
+      const finish=ok=>{overlay.remove();signal?.removeEventListener('abort',onAbort);ok?resolve():reject(new DOMException('Cancelled','AbortError'));};
+      const onAbort=()=>finish(false);signal?.addEventListener('abort',onAbort);
+      overlay.addEventListener('click',event=>{const choice=event.target.closest('[data-choice]')?.dataset.choice;if(!choice||!event.isTrusted)return;finish(choice==='ok');});
+      document.getElementById('agent-cursor')?.classList.remove('visible');document.body.append(overlay);overlay.querySelector('[data-choice="cancel"]').focus();
+    }).finally(()=>getCursor().classList.add('visible'));
+  }
+  const done=message=>({kind:'done',message});
+  async function onTeacherPage(action,remaining,workflowId){if(location.pathname!=='/teacher.html')return navigate('/teacher.html',[action,...remaining],workflowId);await workspace();return null;}
+  async function performTyped(type,action,remaining,workflowId){
+    if(['add_teacher','remove_teacher','set_ai_limits'].includes(type)&&!currentUser?.isAdmin)throw Error('Only administrators can change this.');
+    if(type==='set_ai_limits'){
+      const current=await api('/api/admin/settings');const body={dailyLimit:action.dailyLimit??current.dailyLimit,sessionDurationMinutes:action.sessionDurationMinutes??current.sessionDurationMinutes};
+      for(const[key,min,max]of[['dailyLimit',1,5000],['sessionDurationMinutes',5,1440]])if(!Number.isInteger(Number(body[key]))||body[key]<min||body[key]>max)throw Error(key==='dailyLimit'?'The daily AI limit must be 1–5000 requests.':'The AI session length must be 5–1440 minutes.');
+      const saved=await api('/api/admin/settings/ai-limits',{method:'POST',body});return done('AI limits: '+saved.dailyLimit+' requests a day, sessions of '+saved.sessionDurationMinutes+' min.');
+    }
+    if(type==='add_teacher'||type==='remove_teacher'){
+      const{users=[]}=await api('/api/admin/users');const user=pick(users,action.user,'user',u=>[u.fullName||[u.firstName,u.lastName].filter(Boolean).join(' ')||u.username||String(u.telegramId),String(u.telegramId),u.username||'']);
+      const name=user.fullName||[user.firstName,user.lastName].filter(Boolean).join(' ')||String(user.telegramId);
+      if(type==='add_teacher'){if(user.isTeacher)return done(name+' already has teacher access.');await confirmAction(t('Give teacher access?'),name+' · Telegram ID '+user.telegramId+'\n'+t('They will be able to create tests, supervise students and use the AI studio.'));await api('/api/admin/teachers',{method:'POST',body:{telegramId:String(user.telegramId)}});return done('Teacher access given to '+name+'.');}
+      if(!user.isTeacher)return done(name+' does not have teacher access.');if(String(user.telegramId)===String(currentUser.telegramId))throw Error('You cannot remove your own teacher access here.');
+      await confirmAction(t('Remove teacher access?'),name+' · Telegram ID '+user.telegramId+'\n'+t('Their tests stay saved, but they can no longer open the teacher workspace.'));
+      await api('/api/admin/teachers/'+encodeURIComponent(user.telegramId),{method:'DELETE'});return done('Teacher access removed from '+name+'.');
+    }
+    if(type==='open_test'||type==='open_monitor'){
+      const moved=await onTeacherPage(action,remaining,workflowId);if(moved)return moved;const test=await findTest(action.test);
+      if(type==='open_test'){window.TeacherWorkspace.open(test);document.getElementById('editor-card')?.scrollIntoView({behavior:'smooth',block:'start'});return done('Opened '+testName(test)+' in the editor.');}
+      window.openTestMonitor(test);return done('Opened the live monitor for '+testName(test)+'.');
+    }
+    const test=await findTest(action.test);const id=encodeURIComponent(test._id);
+    if(type==='update_test'){
+      const next={title:test.title,description:test.description||'',questions:test.questions.map(q=>({...q})),delivery:{...(test.delivery||{questionsPerAttempt:test.questions.length,shuffleQuestions:false,shuffleOptions:false})}};
+      const allQuestions=next.delivery.questionsPerAttempt>=test.questions.length,changes=[];
+      if(action.title!==undefined){next.title=String(action.title);changes.push('title "'+next.title+'"');}
+      if(action.description!==undefined){next.description=String(action.description);changes.push('description');}
+      for(const item of action.editQuestions||[]){const index=Number(item.number)-1;if(!next.questions[index])throw Error('Question '+item.number+' does not exist.');const{number,...fields}=item;next.questions[index]={...next.questions[index],...(fields.question||fields)};changes.push('question '+item.number+' edited');}
+      if(action.allMinutes!==undefined||action.allSeconds!==undefined){const seconds=secondsFrom({minutes:action.allMinutes,seconds:action.allSeconds});next.questions.forEach(q=>{q.timeLimitSeconds=seconds;});changes.push('every question '+duration(seconds));}
+      for(const item of action.questionTimes||[]){const q=next.questions[Number(item.number)-1];if(!q)throw Error('Question '+item.number+' does not exist.');q.timeLimitSeconds=secondsFrom(item);changes.push('question '+item.number+' '+duration(q.timeLimitSeconds));}
+      const removing=[...new Set((action.removeQuestions||[]).map(Number))].sort((a,b)=>b-a);
+      for(const number of removing)if(!next.questions[number-1])throw Error('Question '+number+' does not exist.');
+      const removedText=removing.map(number=>number+'. '+next.questions[number-1].text.slice(0,80)).reverse();
+      for(const number of removing)next.questions.splice(number-1,1);
+      for(const question of action.addQuestions||[])next.questions.push(question);
+      if(action.addQuestions?.length)changes.push((action.addQuestions.length)+' question(s) added');
+      if(removing.length)changes.push(removing.length+' question(s) removed');
+      if(action.questionsPerAttempt!==undefined){next.delivery.questionsPerAttempt=Number(action.questionsPerAttempt);changes.push(next.delivery.questionsPerAttempt+' questions per attempt');}
+      else if(allQuestions||next.delivery.questionsPerAttempt>next.questions.length)next.delivery.questionsPerAttempt=next.questions.length;
+      for(const key of ['shuffleQuestions','shuffleOptions'])if(action[key]!==undefined){next.delivery[key]=action[key]===true;changes.push((key==='shuffleQuestions'?'shuffle questions ':'shuffle options ')+(action[key]===true?'on':'off'));}
+      if(!changes.length)throw Error('Tell the assistant what to change in '+testName(test)+'.');
+      if(!next.questions.length)throw Error('A test needs at least one question.');
+      if(removing.length)await confirmAction(t('Remove questions from this test?')+' '+testName(test),removedText.join('\n')+'\n\n'+t('Removed questions cannot be restored.'));
+      await api('/api/teacher/tests/'+id,{method:'PUT',body:next});
+      if(location.pathname==='/teacher.html')window.TeacherWorkspace?.reload?.();
+      return done('Updated '+testName(test)+': '+changes.join(', ')+'.');
+    }
+    if(type==='export_results'){const link=document.createElement('a');link.href='/api/teacher/tests/'+id+'/results.csv'+(action.details?'?details=answers':'');link.download='';document.body.append(link);link.click();link.remove();return done('Downloading '+(action.details?'detailed answers':'results')+' for '+testName(test)+'.');}
+    if(type==='delete_test'){
+      await confirmAction(t('Delete this test?')+' '+testName(test),test.questions.length+' '+t('questions')+'\n'+t('The test and its room code are removed for good. This cannot be undone.'));
+      await api('/api/teacher/tests/'+id,{method:'DELETE'});if(location.pathname==='/teacher.html')window.TeacherWorkspace?.reload?.();return done('Deleted '+testName(test)+'.');
+    }
+    if(['extend_time','pause_time','resume_time'].includes(type)){
+      const kind={extend_time:'extend',pause_time:'pause',resume_time:'resume'}[type],body={action:kind,...(kind==='extend'?{minutes:Number(action.minutes)}:{})};
+      if(kind==='extend'&&(!Number.isInteger(body.minutes)||body.minutes<1||body.minutes>60))throw Error('Add between 1 and 60 minutes.');
+      if(wholeClass(action.student)){
+        if(kind==='pause')await confirmAction(t('Pause the whole class?')+' '+testName(test),t('Every student taking this test stops until you resume. Their time is kept.'));
+        const result=await api('/api/teacher/tests/'+id+'/time',{method:'POST',body});
+        return done({extend:'Added '+body.minutes+' min for',pause:'Paused',resume:'Resumed'}[kind]+' '+result.updated+' student(s) in '+testName(test)+'.');
+      }
+      const student=await findStudent(test,action.student,{active:true});
+      await api('/api/teacher/attempts/'+encodeURIComponent(student.id)+'/time',{method:'POST',body});
+      return done({extend:'Added '+body.minutes+' min for',pause:'Paused',resume:'Resumed'}[kind]+' '+student.fullName+' in '+testName(test)+'.');
+    }
+    const student=await findStudent(test,action.student);const attemptId=encodeURIComponent(student.id);
+    if(type==='set_grade'){
+      const answer=(student.openAnswers||[]).find(a=>a.index===Number(action.number)-1);if(!answer)throw Error('Question '+action.number+' is not an open answer in '+student.fullName+"'s attempt.");
+      const score=Number(action.score);if(![0,0.5,1].includes(score))throw Error('Grade must be 0, 0.5 or 1.');
+      await api('/api/teacher/attempts/'+attemptId+'/grade',{method:'POST',body:{index:answer.index,score,feedback:String(action.feedback??answer.grade?.feedback??'')}});
+      return done('Graded question '+action.number+' for '+student.fullName+': '+score+' point(s).');
+    }
+    if(type==='end_attempt'){
+      if(student.status!=='active')throw Error(student.fullName+' is not taking '+testName(test)+' right now.');
+      const reason=String(action.reason||'Ended by the teacher').slice(0,300);
+      await confirmAction(t('End this attempt now?')+' '+student.fullName,testName(test)+'\n'+t('Reason')+': '+reason+'\n'+t('The student is stopped immediately and scored on the answers given so far.'));
+      await api('/api/teacher/attempts/'+attemptId+'/end',{method:'POST',body:{reason}});return done('Ended '+student.fullName+"'s attempt.");
+    }
+    if(type==='allow_retake'){
+      const reason=String(action.reason||'Retake allowed by the teacher').slice(0,300);
+      await confirmAction(t('Allow one retake?')+' '+student.fullName,testName(test)+'\n'+t('Reason')+': '+reason+'\n'+t('The previous attempt stays in the results.'));
+      await api('/api/teacher/attempts/'+attemptId+'/retake',{method:'POST',body:{reason}});return done('Allowed '+student.fullName+' one retake of '+testName(test)+'.');
+    }
+    throw Error('Unsupported website action: '+type);
+  }
   function cancelled(){if(stopped)throw new DOMException('Stopped','AbortError');}
   async function ready(getter,description){const deadline=Date.now()+20000;while(Date.now()<deadline){cancelled();const value=getter();if(value)return value;await sleep(100);}throw Error('Timed out waiting for '+description+'.');}
   async function workspace(){const value=await ready(()=>window.TeacherWorkspace,'the teacher editor');let timer;try{await Promise.race([value.ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('The teacher editor did not finish loading.')),30000);})]);}finally{clearTimeout(timer);}cancelled();return value;}
   function remember(actions,workflowId){sessionStorage.setItem('agentPendingActions',JSON.stringify({actions,workflowId,expiresAt:Date.now()+600000}));}
-  function navigate(url,remaining,workflowId){const target=new URL(url,location.origin);if(target.origin!==location.origin||!['/','/ai.html','/teacher.html'].includes(target.pathname))throw Error('This assistant can navigate within the teacher workspace only.');remember(remaining,workflowId);location.href=target.pathname+target.search;return{kind:'navigation'};}
+  function navigate(url,remaining,workflowId){const target=new URL(url,location.origin);const pages=['/','/ai.html','/teacher.html',...(currentUser?.isAdmin?['/admin.html']:[])];if(target.origin!==location.origin||!pages.includes(target.pathname))throw Error('This assistant can navigate within the teacher workspace only.');remember(remaining,workflowId);location.href=target.pathname+target.search;return{kind:'navigation'};}
   async function perform(action,remaining,workflowId,index){
     cancelled();const type=String(action?.type||'').toLowerCase();
+    if(TYPED.includes(type))return performTyped(type,action,remaining,workflowId);
     if(!['create_test','generate_questions','navigate','wait','scroll','click','open','type','fill'].includes(type))throw Error('Unsupported website action: '+type);
     if(['create_test','generate_questions'].includes(type)){
       if(location.pathname!=='/ai.html')return navigate('/ai.html',[action,...remaining],workflowId);
@@ -126,7 +264,7 @@
     if(!Array.isArray(actions)||!actions.length||actions.length>50)throw Error('Invalid website action list.');
     stopped=false;activeController=new AbortController();
     activeRun=(async()=>{
-      const response=await fetch('/api/me'),data=await response.json();if(!response.ok||!(data.user?.isTeacher||data.user?.isAdmin))throw Error('Teacher access required.');
+      const response=await fetch('/api/me'),data=await response.json();if(!response.ok||!(data.user?.isTeacher||data.user?.isAdmin))throw Error('Teacher access required.');currentUser=data.user;
       ensureStyle();getCursor().classList.add('visible');const results=[];
       for(let index=0;index<actions.length;index++){
         cancelled();window.__agentRemainingActions=actions.slice(index+1);
@@ -142,7 +280,7 @@
   document.addEventListener('keydown',event=>{if(event.key==='Escape')window.AgentActions.stop();});
   window.addEventListener('load',async()=>{
     const pending=sessionStorage.getItem('agentPendingActions');if(!pending)return;sessionStorage.removeItem('agentPendingActions');
-    try{const data=JSON.parse(pending),actions=Array.isArray(data)?data:data.actions;if(!Array.isArray(data)&&data.expiresAt<Date.now())throw Error('The previous task expired. Please try again.');const outcome=await runActions(actions,{workflowId:data.workflowId});window.dispatchEvent(new CustomEvent('samisi:agent-result',{detail:outcome}));}
+    try{const data=JSON.parse(pending),actions=Array.isArray(data)?data:data.actions;if(!Array.isArray(data)&&data.expiresAt<Date.now())throw Error('The previous task expired. Please try again.');const outcome=await runActions(actions,{workflowId:data.workflowId});window.dispatchEvent(new CustomEvent('samisi:agent-result',{detail:outcome}));const reports=outcome.results.filter(result=>result.kind==='done').map(result=>result.message);const status=document.getElementById('status');if(status&&reports.length)status.textContent=reports.join(' ');}
     catch(error){window.dispatchEvent(new CustomEvent('agent-action-error',{detail:{error:error.message}}));const status=document.getElementById('status');if(status)status.textContent='Action failed: '+error.message;}
   });
 })();

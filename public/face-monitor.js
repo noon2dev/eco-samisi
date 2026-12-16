@@ -1,6 +1,7 @@
 import { createFacingGate } from './facing-gate.js';
 import { cameraFailure } from './camera-errors.js';
 import { projectFacePoint } from './face-overlay.js';
+import { createSignalTracker } from './proctor-signals.js';
 
 (() => {
   const video = document.getElementById('camera-video');
@@ -9,6 +10,9 @@ import { projectFacePoint } from './face-overlay.js';
   let lastLines=null;
   let overlayColour='#40e2b2';
   const facingGate=createFacingGate();
+  const signals=createSignalTracker();
+  // Sustained incidents go to the exam page, which records them on the attempt for teacher review.
+  const report=episodes=>{for(const episode of episodes)window.dispatchEvent(new CustomEvent('samisi:proctor-signal',{detail:episode}));};
   function clearOverlay(){lastLines=null;overlayContext?.clearRect(0,0,overlay.width,overlay.height);}
   function drawOverlay(lines){
     if(!overlayContext)return;
@@ -39,6 +43,7 @@ import { projectFacePoint } from './face-overlay.js';
   let frameDelay = 650, lastReport = 0;
   const summaries = { absent: 0, multiple: 0, direction: 0, hidden: 0 };
   function stop(label = 'Camera off') {
+    report(signals.flush(performance.now()));
     facingGate.reset();
     generation++; running = false; requesting = false; modelReady = false; busy = false;
     clearTimeout(permissionTimer); clearOverlay();updateAccess(false);
@@ -51,11 +56,13 @@ import { projectFacePoint } from './face-overlay.js';
   function assess(result) {
     const track=stream?.getVideoTracks()[0];
     if(!track || track.readyState!=='live' || track.muted || !track.enabled){facingGate.reset();updateAccess(false,true);return;}
-    const posture=facingGate.update(result,performance.now());
+    const now=performance.now(),posture=facingGate.update(result,now);
+    report(signals.update(result,now));
+    const soft=signals.active();
     const labels={absent:'Keep your face visible in the camera.',multiple:'Only the person taking the test should be in view.',direction:'Please face the screen and keep your head centred.',tracking:'Face tracking is unavailable. Face the camera clearly.',centering:'Face the screen and hold still briefly to continue.'};
     overlayColour=posture.reason?'#ffca66':'#40e2b2';
     updateAccess(posture.active,true,posture.reason);
-    if(!posture.reason){warning.textContent='';caption.textContent='Face in view';state.textContent='Camera checks active · processed on this device';return;}
+    if(!posture.reason){warning.textContent=soft.includes('gaze')?'Keep your eyes on the screen.':soft.includes('talking')?'Please work quietly. Talking is noted for your teacher.':soft.includes('distance')?'Move a little closer to the camera.':'';caption.textContent='Face in view';state.textContent='Camera checks active · processed on this device';return;}
     caption.textContent=posture.active?'Face the screen':'Test paused';
     warning.textContent=labels[posture.reason];
     state.textContent=posture.active?'Keep facing the screen.':'Test paused. Face the screen to resume.';
@@ -125,7 +132,7 @@ import { projectFacePoint } from './face-overlay.js';
   document.getElementById('camera-stop').addEventListener('click',()=>stop());
   button.addEventListener('click', start);
   document.getElementById('copy-test-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(location.href);document.getElementById('camera-link-feedback').textContent='Test link copied. Open it in your browser.';}catch{document.getElementById('camera-link-feedback').textContent='Copy the test URL from the address bar and open it in your browser.';}});
-  document.addEventListener('visibilitychange', () => { if (document.hidden && running) { summaries.hidden++; facingGate.reset();updateAccess(false,true,'centering'); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && running) { summaries.hidden++; report(signals.flush(performance.now())); facingGate.reset();updateAccess(false,true,'centering'); } });
   window.addEventListener('pagehide', () => stop());
   window.ExamMonitor = { stop, isRequesting: () => requesting, summary: () => ({ ...summaries, affectsScore: false }) };
 })();

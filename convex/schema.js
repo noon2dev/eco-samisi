@@ -30,7 +30,7 @@ export default defineSchema({
         text: v.string(),
         options: v.array(v.string()),
         correctIndex: v.number(),
-        type: v.optional(v.union(v.literal("choice"),v.literal("text"))),
+        type: v.optional(v.union(v.literal("choice"),v.literal("text"),v.literal("open"))),modelAnswer:v.optional(v.string()),rubric:v.optional(v.string()),
         acceptedAnswers: v.optional(v.array(v.string())),
         timeLimitSeconds: v.optional(v.number()),
       }),
@@ -38,7 +38,7 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_teacherTelegramId", ["teacherTelegramId"]).index("by_roomId", ["roomId"]).index("by_creation_request",["teacherTelegramId","creationRequestId"]),
-  testAttempts: defineTable({attemptNumber:v.optional(v.number()),previousAttemptId:v.optional(v.id("testAttempts")),retakeAuthorization:v.optional(v.object({grantedAt:v.number(),grantedBy:v.string(),reason:v.string(),consumedAt:v.optional(v.number())})),testId:v.id("tests"),teacherTelegramId:v.string(),studentTelegramId:v.string(),fullName:v.string(),status:v.string(),questionIndex:v.number(),answers:v.array(v.any()),questionStartedAt:v.number(),deadlineAt:v.number(),startedAt:v.number(),updatedAt:v.number(),finishedAt:v.optional(v.number()),finishReason:v.optional(v.string()),cheatingFlagged:v.optional(v.boolean()),consentedAt:v.optional(v.number()),focusViolations:v.number(),events:v.array(v.object({type:v.string(),at:v.number(),questionIndex:v.number()})),questionsSnapshot:v.array(v.any()),title:v.string(),roomId:v.string()}).index("by_test",["testId"]).index("by_test_student",["testId","studentTelegramId"]),
+  testAttempts: defineTable({attemptNumber:v.optional(v.number()),previousAttemptId:v.optional(v.id("testAttempts")),retakeAuthorization:v.optional(v.object({grantedAt:v.number(),grantedBy:v.string(),reason:v.string(),consumedAt:v.optional(v.number())})),testId:v.id("tests"),teacherTelegramId:v.string(),studentTelegramId:v.string(),fullName:v.string(),status:v.string(),questionIndex:v.number(),answers:v.array(v.any()),questionStartedAt:v.number(),deadlineAt:v.number(),startedAt:v.number(),updatedAt:v.number(),finishedAt:v.optional(v.number()),finishReason:v.optional(v.string()),cheatingFlagged:v.optional(v.boolean()),consentedAt:v.optional(v.number()),focusViolations:v.number(),grades:v.optional(v.array(v.any())),pausedAt:v.optional(v.number()),pausedRemainingMs:v.optional(v.number()),events:v.array(v.object({type:v.string(),at:v.number(),questionIndex:v.number(),seconds:v.optional(v.number())})),questionsSnapshot:v.array(v.any()),title:v.string(),roomId:v.string()}).index("by_test",["testId"]).index("by_test_student",["testId","studentTelegramId"]),
   settings: defineTable({
     key: v.string(),
     value: v.string(),

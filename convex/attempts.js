@@ -1,6 +1,6 @@
 import { mutation } from './_generated/server';
 import { v } from 'convex/values';
-import { newAttempt, applyAttemptAction, publicAttempt, advanceExpired, latestAttempt, authorizeRetake, summarizeAttempt } from '../assessment-model.js';
+import { newAttempt, applyAttemptAction, publicAttempt, advanceExpired, latestAttempt, authorizeRetake, summarizeAttempt, TEACHER_TIME_ACTIONS, ungradedOpenAnswers, applyGrades } from '../assessment-model.js';
 import { verifyServerProof } from '../server-auth.js';
 const proof = v.object({ expiresAt: v.number(), signature: v.string() });
 const authorize = (operation, payload, authorization) => verifyServerProof('attempts:' + operation, payload, authorization, process.env.PROFILE_WRITE_SECRET);
@@ -51,7 +51,7 @@ export const act = mutation({ args: { payload: v.any(), authorization: proof }, 
   await authorize('act', payload, authorization);
   const attempt = await ctx.db.get(payload.id);
   if (!attempt) throw Error('Attempt not found.');
-  if (payload.action.kind === 'terminate') {
+  if (payload.action.kind === 'terminate' || TEACHER_TIME_ACTIONS.includes(payload.action.kind)) {
     if (!payload.isAdmin && attempt.teacherTelegramId !== payload.actorId) throw Error('Not your test.');
   } else if (attempt.studentTelegramId !== payload.actorId) throw Error('Not your attempt.');
   const next = applyAttemptAction(attempt, payload.action, Date.now());
@@ -65,6 +65,40 @@ export const monitor = mutation({ args: { payload: v.any(), authorization: proof
   const latest = new Map();
   for (const attempt of attempts) latest.set(attempt.studentTelegramId, latestAttempt([...(latest.has(attempt.studentTelegramId) ? [latest.get(attempt.studentTelegramId)] : []), attempt]));
   return attempts.map(attempt => summarizeAttempt(attempt, now, latest.get(attempt.studentTelegramId)._id === attempt._id));
+}});
+// Applies one time action (extend, pause or resume) to every active attempt of a test.
+export const actAll = mutation({ args: { payload: v.any(), authorization: proof }, handler: async (ctx, { payload, authorization }) => {
+  await authorize('actAll', payload, authorization);
+  if (!TEACHER_TIME_ACTIONS.includes(payload.action?.kind)) throw Error('Unsupported class action.');
+  const test = await ownedTest(ctx, payload), now = Date.now();
+  let updated = 0;
+  for (const attempt of await updatedAttempts(ctx, test._id, now)) {
+    if (attempt.status !== 'active') continue;
+    const next = applyAttemptAction(attempt, payload.action, now);
+    if (next !== attempt && next.updatedAt === now) { await persist(ctx, next); updated++; }
+  }
+  return { updated };
+}});
+// Open answers still to be graded for a finished attempt (server only).
+export const gradingWork = mutation({ args: { payload: v.any(), authorization: proof }, handler: async (ctx, { payload, authorization }) => {
+  await authorize('gradingWork', payload, authorization);
+  const attempt = await ctx.db.get(payload.id);
+  if (!attempt) throw Error('Attempt not found.');
+  if (payload.actorId !== undefined && !payload.isAdmin && attempt.teacherTelegramId !== payload.actorId) throw Error('Not your test.');
+  const next = advanceExpired(attempt, Date.now());
+  if (next.status !== attempt.status) await persist(ctx, next);
+  const test = await ctx.db.get(next.testId);
+  return { teacherTelegramId: next.teacherTelegramId, title: next.title, description: test?.description || '', items: ungradedOpenAnswers(next, { includeFailed: !!payload.includeFailed }) };
+}});
+// AI grades come from the server; teacher grades require ownership or administrator access.
+export const setGrades = mutation({ args: { payload: v.any(), authorization: proof }, handler: async (ctx, { payload, authorization }) => {
+  await authorize('setGrades', payload, authorization);
+  const attempt = await ctx.db.get(payload.id);
+  if (!attempt) throw Error('Attempt not found.');
+  if (payload.by === 'teacher' && !payload.isAdmin && attempt.teacherTelegramId !== payload.actorId) throw Error('Not your test.');
+  const next = applyGrades(advanceExpired(attempt, Date.now()), payload.grades, payload.by, Date.now());
+  await persist(ctx, next);
+  return { ok: true };
 }});
 export const allowRetake = mutation({ args: { payload: v.any(), authorization: proof }, handler: async (ctx, { payload, authorization }) => {
   await authorize('allowRetake', payload, authorization);
